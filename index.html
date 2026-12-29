@@ -41,6 +41,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--sun);outline-of
 .view{display:none}.view.on{display:block;animation:pop .35s ease}
 @keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  body.calm *{animation:none!important;transition:none!important} body.calm .letters,body.calm .confetti{display:none!important}
 
 /* ---------- cenário ---------- */
 .letters{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:1}
@@ -150,12 +151,12 @@ h2.title{margin:0 0 6px;font-size:clamp(1.6rem,5vw,2.2rem);font-weight:900}
 .tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .toolbtn{border-radius:999px;padding:12px 20px;font-weight:900;min-height:50px;box-shadow:0 5px 0 rgba(23,50,79,.2)}
 .toolbtn:active{transform:translateY(3px);box-shadow:none}
-.toolbtn.voice{background:var(--teal);color:#fff}
+.toolbtn.voice{background:var(--teal-d);color:#fff}
 .toolbtn.hint{background:var(--sun);color:#5b4300}
 .toolbtn.hint:disabled{opacity:.5;cursor:not-allowed}
 .timerbar{display:none;align-items:center;gap:12px;margin-bottom:12px;background:var(--panel);
   border:3px solid var(--coral);border-radius:999px;padding:8px 16px 8px 10px;box-shadow:var(--shadow)}
-.timerbar .clock{flex:none;background:var(--coral);color:#fff;font-weight:900;font-size:1.15rem;
+.timerbar .clock{flex:none;background:var(--coral-d);color:#fff;font-weight:900;font-size:1.15rem;
   border-radius:999px;padding:7px 16px;min-width:104px;text-align:center;font-variant-numeric:tabular-nums}
 .timerbar .track{flex:1;height:16px;background:var(--panel2);border:3px solid var(--line);
   border-radius:999px;overflow:hidden}
@@ -218,7 +219,9 @@ th{background:var(--panel2)}
       <span class="pill"><span class="ic" aria-hidden="true">🚩</span><span id="hudPhase">Fase 1 de 50</span></span>
     </div>
     <div class="pills">
-      <button class="iconbtn" id="btnSound" aria-label="Ligar ou desligar sons">🔊 Som</button>
+      <button class="iconbtn" id="btnSound" aria-label="Ligar ou desligar sons" aria-pressed="true">🔊 Som</button>
+      <button class="iconbtn" id="btnTimer" aria-label="Ligar ou desligar o cronômetro das fases relâmpago" aria-pressed="true">⏱️ Tempo</button>
+      <button class="iconbtn" id="btnCalm" aria-label="Ligar ou desligar animações" aria-pressed="false">🌿 Calmo</button>
       <button class="iconbtn" id="btnCodeTop">🔑 Meu código</button>
     </div>
   </div>
@@ -311,7 +314,7 @@ th{background:var(--panel2)}
   <section class="view" id="view-code">
     <div class="panel result">
       <h2 class="title">🔑 Código para continuar</h2>
-      <p class="lead" style="text-align:center">Sem cadastro e sem senha: seu progresso mora neste código curtinho.
+      <p class="lead" style="text-align:center">Sem cadastro e sem senha: seu progresso fica salvo neste aparelho e também mora neste código curtinho, para levar a outro aparelho.
         Cole aqui um código guardado para retomar de onde parou.</p>
       <div class="codebox">
         <input id="codeIn" placeholder="PP-XXXXXXX-XX" aria-label="Cole seu código" autocomplete="off" spellcheck="false">
@@ -325,6 +328,7 @@ th{background:var(--panel2)}
       </div>
       <div class="subrow" style="justify-content:center;margin-top:10px">
         <button class="bigbtn" data-go="home">← Voltar</button>
+        <button class="bigbtn" id="btnReset">🗑️ Recomeçar do zero</button>
       </div>
     </div>
   </section>
@@ -628,7 +632,7 @@ function buildPhase(n){
     var pool=poolOf(tipo);
     for(var k=0;k<pool.length;k++){
       var e=pool[(idx*2+desloc+k)%pool.length];
-      var chave=e.t+"|"+e.q;
+      var chave=e.t+"|"+e.q+"|"+e.a;
       if(!usados[chave]){usados[chave]=1;return e}
     }
     return pool[0];
@@ -653,7 +657,7 @@ function equivalentQuestion(tipo,evitar,seed){
   var pool=poolOf(tipo);
   for(var k=0;k<pool.length;k++){
     var e=pool[(seed+k)%pool.length];
-    if(evitar.indexOf(e.q)<0)return makeQuestion(e,seed*7919+k*104729+17);
+    if(evitar.indexOf(e.q+"|"+e.a)<0)return makeQuestion(e,seed*7919+k*104729+17);
   }
   return makeQuestion(pool[seed%pool.length],seed*7919+9);
 }
@@ -720,8 +724,57 @@ if(typeof window!=="undefined")window.PP={buildPhase:buildPhase,validateAll:vali
 /* ============ INTERFACE ============ */
 if(typeof document!=="undefined"){
 var $=function(id){return document.getElementById(id)};
-var state={unlocked:1,stars:0,coins:0,phaseStars:{},sound:true};
+var state={unlocked:1,stars:0,coins:0,phaseStars:{},sound:true,timerOn:true,calm:false};
 var game=null,timerId=null,timerToken=0,audioCtx=null;
+/* Salvamento no aparelho: progresso + pergunta atual. O retrato da partida
+   é tirado quando a pergunta aparece (renderQuestion), nunca depois da
+   resposta — se o celular descartar a página parada, reabrir pelo mesmo
+   link volta à mesma pergunta, sem duplicar moedas nem corações.
+   Progresso não vence; retrato de partida com mais de 30 dias é descartado
+   (o progresso fica). Apagar os dados do navegador apaga o salvamento —
+   por isso o código PP continua existindo. */
+var SAVE_KEY="parqueDasPalavras1",savedGame=null;
+function saveLocal(){
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,t:Date.now(),
+    state:state,game:savedGame}))}catch(e){}
+}
+function snapshotGame(){
+  if(!game){savedGame=null;return}
+  savedGame={numero:game.fase.numero,qi:game.qi,hearts:game.hearts,
+    errors:game.errors,hintUsed:game.hintUsed,asked:game.asked,
+    swapSeed:game.swapSeed,perguntas:game.fase.perguntas};
+}
+function loadLocal(){
+  var d=null;
+  try{d=JSON.parse(localStorage.getItem(SAVE_KEY))}catch(e){return}
+  if(!d||d.v!==1||!d.state)return;
+  var st=d.state;
+  if(!(st.unlocked>=1&&st.unlocked<=51)||!(st.stars>=0&&st.stars<=150)||
+     !(st.coins>=0&&st.coins<=999999))return;
+  state={unlocked:Math.floor(st.unlocked),stars:Math.floor(st.stars),
+    coins:Math.floor(st.coins),phaseStars:{},sound:st.sound!==false,
+    timerOn:st.timerOn!==false,calm:!!st.calm};
+  if(st.phaseStars&&typeof st.phaseStars==="object")
+    Object.keys(st.phaseStars).forEach(function(k){
+      var n=parseInt(k,10),v=st.phaseStars[k];
+      if(n>=1&&n<=50&&v>=1&&v<=3)state.phaseStars[n]=Math.floor(v)});
+  var g=d.game;
+  if(!g||Date.now()-(d.t||0)>30*24*60*60*1000)return;
+  var f=buildPhase(g.numero>=1&&g.numero<=50?g.numero:1);
+  var ok=g.numero>=1&&g.numero<=50&&Array.isArray(g.perguntas)&&
+    g.perguntas.length===f.perguntas.length&&g.qi>=0&&
+    g.qi<g.perguntas.length&&g.hearts>=1&&g.hearts<=(f.chefao?4:3)&&
+    g.perguntas.every(function(q){return q&&typeof q.pergunta==="string"&&
+      Array.isArray(q.opcoes)&&q.opcoes.length===4&&
+      q.resposta>=0&&q.resposta<=3});
+  if(!ok)return;
+  f.perguntas=g.perguntas;
+  game={fase:f,qi:Math.floor(g.qi),hearts:Math.floor(g.hearts),
+    errors:Math.max(0,Math.floor(g.errors)||0),hintUsed:!!g.hintUsed,
+    asked:Array.isArray(g.asked)?g.asked:[],locked:false,
+    swapSeed:g.swapSeed||g.numero*31+7};
+  snapshotGame();
+}
 
 /* Sofia guia — sensor redondinho visível e discreto no braço esquerdo. */
 function sofiaSVG(cls){
@@ -868,20 +921,22 @@ var SOFIA_TRY=["Quase! Respira e tenta outra — troquei a pergunta por uma pare
 function startPhase(n){
   var f=buildPhase(n);
   game={fase:f,qi:0,hearts:f.chefao?4:3,errors:0,hintUsed:false,
-    asked:f.perguntas.map(function(q){return q.pergunta}),locked:false,swapSeed:n*31+7};
+    asked:f.perguntas.map(function(q){return q.pergunta+"|"+q.opcoes[q.resposta]}),locked:false,swapSeed:n*31+7};
   show("game");
   renderQuestion();
   $("sofiaSay").textContent=f.chefao
     ?"Chefão de revisão! São 5 perguntas misturadas. Você consegue!"
     :f.relampago
-      ?"Tempo relâmpago! Você tem "+f.tempo+" segundos por pergunta — o cronômetro já está contando. Valendo!"
+      ?(state.timerOn?"Tempo relâmpago! Você tem "+f.tempo+" segundos por pergunta — o cronômetro já está contando. Valendo!":"Fase relâmpago sem cronômetro: responda no seu tempo, sem pressa.")
       :"Fase "+n+" — "+AREAS[f.area].nome+". Vamos lá!";
 }
 function curQ(){return game.fase.perguntas[game.qi]}
 function renderQuestion(){
   var f=game.fase,q=curQ();
   game.locked=false;
+  snapshotGame();saveLocal();
   $("hearts").textContent="❤️".repeat(game.hearts)+"🤍".repeat((f.chefao?4:3)-game.hearts);
+  $("hearts").setAttribute("aria-label","Corações restantes: "+game.hearts+" de "+(f.chefao?4:3));
   var pct=Math.round(game.qi/f.perguntas.length*100);
   $("progFill").style.width=pct+"%";
   $("progBar").setAttribute("aria-valuenow",pct);
@@ -918,7 +973,7 @@ function stopTimer(){
 function startTimer(){
   stopTimer();
   var bar=$("timerBar");
-  if(!game||!game.fase.relampago){bar.style.display="none";return}
+  if(!game||!game.fase.relampago||!state.timerOn){bar.style.display="none";return}
   var token=timerToken,total=game.fase.tempo*1000,prazo=Date.now()+total;
   var ultimoBipe=game.fase.tempo+1;
   function pintar(restante){
@@ -948,7 +1003,7 @@ function answer(i,btn){
   var q=curQ();
   if(i===q.resposta){
     game.locked=true;stopTimer();stopVoice();sndRight();
-    btn.classList.add("right");
+    btn.classList.add("right");btn.insertAdjacentHTML("beforeend"," <span aria-hidden=\"true\">✓</span>");
     state.coins+=10;updateHUD();
     $("sofiaSay").textContent=SOFIA_OK[Math.floor(Math.random()*SOFIA_OK.length)]+" +10 moedas 🪙";
     setTimeout(function(){
@@ -957,7 +1012,7 @@ function answer(i,btn){
       else renderQuestion();
     },950);
   }else{
-    btn.classList.add("wrong");
+    btn.classList.add("wrong");btn.insertAdjacentHTML("beforeend"," <span aria-hidden=\"true\">✕</span>");
     miss(btn,false);
   }
 }
@@ -966,6 +1021,7 @@ function miss(btn,timeout){
   game.errors++;game.hearts--;
   $("hearts").textContent="❤️".repeat(Math.max(0,game.hearts))+
     "🤍".repeat((game.fase.chefao?4:3)-Math.max(0,game.hearts));
+  $("hearts").setAttribute("aria-label","Corações restantes: "+Math.max(0,game.hearts)+" de "+(game.fase.chefao?4:3));
   if(game.hearts<=0){
     $("sofiaSay").textContent="Acabaram os corações desta vez. Sem problema: a trilha continua aqui. Tenta de novo?";
     setTimeout(function(){showResult(false)},1400);
@@ -978,7 +1034,7 @@ function miss(btn,timeout){
     var q=curQ();
     game.swapSeed+=17;
     var nova=equivalentQuestion(q.tipo,game.asked,game.swapSeed);
-    game.asked.push(nova.pergunta);
+    game.asked.push(nova.pergunta+"|"+nova.opcoes[nova.resposta]);
     game.fase.perguntas[game.qi]=nova;
     renderQuestion();
   },1500);
@@ -995,6 +1051,7 @@ function winPhase(){
   showResult(true,stars,bonus);
 }
 function showResult(won,stars,bonus){
+  savedGame=null;saveLocal();
   var n=game.fase.numero;
   $("resultTitle").textContent=won
     ?(game.fase.chefao?"👑 Chefão vencido!":"🎉 Fase "+n+" vencida!")
@@ -1035,13 +1092,13 @@ $("btnVoice").addEventListener("click",function(){
 });
 $("btnHint").addEventListener("click",function(){
   if(game.hintUsed||game.locked)return;
-  game.hintUsed=true;
+  game.hintUsed=true;snapshotGame();saveLocal();
   $("btnHint").disabled=true;$("btnHint").textContent="💡 Dica já usada";
   $("sofiaSay").textContent="💡 Dica da Sofia: "+curQ().dica;
   beep(784,.15);
 });
 $("btnQuit").addEventListener("click",function(){
-  stopTimer();stopVoice();show("map");
+  stopTimer();stopVoice();savedGame=null;saveLocal();show("map");
 });
 $("btnNext").addEventListener("click",function(){
   var n=game.fase.numero;
@@ -1064,9 +1121,22 @@ $("btnCodeTop").addEventListener("click",goCode);
 $("btnCodeMap").addEventListener("click",goCode);
 $("btnCodeFoot").addEventListener("click",goCode);
 $("btnSound").addEventListener("click",function(){
-  state.sound=!state.sound;
+  state.sound=!state.sound;saveLocal();
   this.textContent=state.sound?"🔊 Som":"🔇 Som";
+  this.setAttribute("aria-pressed",state.sound);
   if(!state.sound)stopVoice();else beep(880,.12);
+});
+$("btnTimer").addEventListener("click",function(){
+  state.timerOn=!state.timerOn;saveLocal();
+  this.textContent=state.timerOn?"⏱️ Tempo":"⏱️ Sem tempo";
+  this.setAttribute("aria-pressed",state.timerOn);
+  if(!state.timerOn){stopTimer();$("timerBar").style.display="none"}else if(game)startTimer();
+});
+$("btnCalm").addEventListener("click",function(){
+  state.calm=!state.calm;saveLocal();
+  document.body.classList.toggle("calm",state.calm);
+  this.textContent=state.calm?"🌿 Calmo ligado":"🌿 Calmo";
+  this.setAttribute("aria-pressed",state.calm);
 });
 
 /* código PP: copiar e carregar */
@@ -1091,11 +1161,31 @@ $("btnLoadCode").addEventListener("click",function(){
     m.className="msg err";sndWrong();return;
   }
   state.unlocked=data.unlocked;state.stars=data.stars;state.coins=data.coins;
-  state.phaseStars={};
+  state.phaseStars={};savedGame=null;saveLocal();
   m.textContent="Pronto! Progresso recuperado: fase "+Math.min(state.unlocked,50)+
     ", "+state.stars+" estrelas e "+state.coins+" moedas. Bom jogo!";
   m.className="msg ok";sndWin();updateHUD();
   setTimeout(function(){show("map")},1100);
+});
+
+var resetArmado=false,resetTimer=null;
+$("btnReset").addEventListener("click",function(){
+  var b=$("btnReset");
+  if(!resetArmado){
+    resetArmado=true;b.textContent="⚠️ Tem certeza? Toque de novo para apagar tudo";
+    resetTimer=setTimeout(function(){resetArmado=false;
+      b.textContent="🗑️ Recomeçar do zero"},4000);
+    return;
+  }
+  clearTimeout(resetTimer);resetArmado=false;
+  b.textContent="🗑️ Recomeçar do zero";
+  try{localStorage.removeItem(SAVE_KEY)}catch(e){}
+  state={unlocked:1,stars:0,coins:0,phaseStars:{},sound:state.sound,
+    timerOn:state.timerOn,calm:state.calm};
+  game=null;savedGame=null;
+  var m=$("codeMsg");
+  m.textContent="Pronto: progresso apagado neste aparelho. O parque voltou à fase 1.";
+  m.className="msg ok";updateHUD();
 });
 
 /* baixar o arquivo único (exportável, funciona sem internet) */
@@ -1111,7 +1201,18 @@ function downloadSelf(){
 $("btnDownload1").addEventListener("click",downloadSelf);
 $("btnDownload2").addEventListener("click",downloadSelf);
 
+loadLocal();
+if(!state.sound)$("btnSound").textContent="🔇 Som";
+if(!state.timerOn){$("btnTimer").textContent="⏱️ Sem tempo";
+  $("btnTimer").setAttribute("aria-pressed","false")}
+if(state.calm){document.body.classList.add("calm");
+  $("btnCalm").textContent="🌿 Calmo ligado";
+  $("btnCalm").setAttribute("aria-pressed","true")}
 updateHUD();
+if(game){
+  show("game");renderQuestion();
+  $("sofiaSay").textContent="Que bom que você voltou! Continuei da mesma pergunta, do jeitinho que estava. 💙";
+}
 }
 </script>
 </body>
