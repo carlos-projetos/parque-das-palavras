@@ -23,10 +23,10 @@
   --panel:#fffdf6;--panel2:#fff3d6;--ink:#17324f;--muted:#4c647c;
   --coral:#ff6b57;--coral-d:#e04a36;--sun:#ffc93c;--teal:#12b5a5;--teal-d:#0a8a7d;
   --violet:#7c5cff;--pink:#ff7eb6;--line:#e3d9c2;--good:#1faa59;--bad:#e5484d;
-  --shadow:0 10px 28px rgba(23,50,79,.18);--radius:22px;
+  --shadow:0 10px 28px rgba(23,50,79,.18);--radius:22px;--logo:#07384f;--logo2:#8a4d00;
 }
 @media (prefers-color-scheme:dark){
-  :root{--sky1:#123a63;--sky2:#1d5b7a;--grass:#256b45;--grass2:#1b5436;
+  :root{--sky1:#123a63;--sky2:#1d5b7a;--grass:#256b45;--grass2:#1b5436;--logo:#ffffff;--logo2:#ffd166;
   --panel:#16283d;--panel2:#1d3350;--ink:#eef6ff;--muted:#b8cadd;--line:#2c4a6b;
   --shadow:0 10px 28px rgba(0,0,0,.45)}
 }
@@ -36,7 +36,7 @@ body{margin:0;font-family:ui-rounded,"Segoe UI Rounded","Baloo 2",system-ui,-app
   color:var(--ink);background:linear-gradient(180deg,var(--sky1),var(--sky2) 46%,var(--grass) 46.2%,var(--grass2));
   min-height:100dvh;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 button{font:inherit;cursor:pointer;border:0;color:inherit}
-button:focus-visible,input:focus-visible{outline:4px solid #5b3df0;outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:4px solid #b79cff;outline-offset:2px}
 .wrap{max-width:1060px;margin:0 auto;padding:14px 16px 34px;position:relative;z-index:2}
 .view{display:none}.view.on{display:block;animation:pop .35s ease}
 @keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -67,8 +67,8 @@ button:focus-visible,input:focus-visible{outline:4px solid #5b3df0;outline-offse
 /* ---------- início ---------- */
 .hero{display:grid;grid-template-columns:1.15fr .85fr;gap:18px;align-items:center;margin-top:6px}
 .logo{font-size:clamp(2.6rem,8vw,4.6rem);line-height:.98;margin:0;font-weight:900;letter-spacing:-.5px;
-  color:#07384f;text-shadow:0 3px 0 rgba(255,255,255,.85),0 8px 22px rgba(23,50,79,.35)}
-.logo .w2{color:#8a4d00}
+  color:var(--logo);text-shadow:0 3px 0 rgba(255,255,255,.85),0 8px 22px rgba(23,50,79,.35)}
+.logo .w2{color:var(--logo2)}
 .tagline{font-size:clamp(1.05rem,2.6vw,1.3rem);font-weight:700;color:var(--ink);
   background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:16px;padding:12px 16px;margin:16px 0;max-width:34rem}
 .sofia-box{position:relative;text-align:center}
@@ -92,7 +92,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #5b3df0;outline-offse
 .area-chip .dot{width:34px;height:34px;border-radius:50%;margin:0 auto 7px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:1.05rem}
 footer{margin-top:26px;text-align:center;color:var(--ink);font-weight:700}
 footer .links{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
-footer button{background:transparent;text-decoration:underline;text-underline-offset:3px;font-weight:800;padding:10px 14px;min-height:44px;color:var(--ink)}
+table{display:block;overflow-x:auto;max-width:100%}footer button{background:transparent;text-decoration:underline;text-underline-offset:3px;font-weight:800;padding:10px 14px;min-height:44px;color:var(--ink)}
 footer small{display:block;opacity:.85;font-size:.86rem;line-height:1.5}
 
 /* ---------- mapa ---------- */
@@ -200,7 +200,7 @@ th{background:var(--panel2)}
   .guide .sofia{width:70px}
   th,td{padding:8px;font-size:.94rem}
 }
-.legenda{margin-top:10px;background:#17324f;color:#fff;border-radius:14px;padding:10px 14px;
+.legenda{position:sticky;bottom:10px;z-index:20;margin-top:10px;background:#17324f;color:#fff;border-radius:14px;padding:10px 14px;
   font-weight:700;line-height:1.5;display:none}
 .legenda.on{display:block}
 .libras{margin-top:10px;background:var(--panel);border:3px dashed var(--line);border-radius:14px;
@@ -304,7 +304,7 @@ th{background:var(--panel2)}
       <span><b>Libras:</b> avatar parado, sem tradução automática.
       A janela de Libras só entra com intérprete humano.</span></div>
   </section>
-  <div class="legenda" id="legenda"></div>
+  <div class="legenda" id="legenda" role="status" aria-live="polite"></div>
 
   <!-- RESULTADO -->
   <section class="view" id="view-result">
@@ -501,7 +501,7 @@ var BANCO=[
 {t:"significado",q:"O que significa a palavra “generoso”?",a:"que reparte com os outros",d:["que guarda tudo só para si mesmo","que chega sempre atrasado a tudo","que corre muito depressa sempre"],h:"É quem divide o lanche com o colega."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “alegre”?",a:"contente",d:["preocupado","envergonhado","distraído"],h:"É o sentimento de quem ganhou um presente."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “bonito”?",a:"lindo",d:["colorido","novo","arrumado"],h:"Você diria isso de um pôr do sol."},
-{t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “começar”?",a:"iniciar",d:["continuar","retomar","preparar"],h:"É o que o juiz faz apitando o jogo."},
+{t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “começar”?",a:"iniciar",d:["continuar","descansar","preparar"],h:"É o que o juiz faz apitando o jogo."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “ajudar”?",a:"auxiliar",d:["acompanhar","observar","esperar"],h:"É dar uma mão a quem precisa."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “olhar”?",a:"observar",d:["apontar","seguir","procurar"],h:"Usamos os olhos para fazer isso."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “terminar”?",a:"concluir",d:["começar","continuar","pausar"],h:"É fechar a última página da tarefa."},
@@ -715,7 +715,7 @@ function buildPhase(n,seedExtra){
   var usadosNaFase={};
   /* giro por aparelho/tentativa: rejogar a fase muda as perguntas, sem
      quebrar a rotação da jornada (mesma tentativa = mesmo giro no tipo) */
-  var giroTipo=((extra%997)+997)%997;
+  var giroTipo=(((extra%997)+997)%997)%8;
   function ordemDoCiclo(tipo,pool,ciclo){
     var hash=0;
     for(var c=0;c<tipo.length;c++)hash+=tipo.charCodeAt(c)*(c+7);
@@ -732,12 +732,12 @@ function buildPhase(n,seedExtra){
   }
   tipos.forEach(function(tipo,i){
     var pool=poolOf(tipo),vez=uso[tipo]||0;uso[tipo]=vez+1;
-    var vezGirada=vez+giroTipo;
+    var vezGirada=vez+giroTipo*pool.length;
     var ciclo=Math.floor(vezGirada/pool.length);
     var ordem=ordemDoCiclo(tipo,pool,ciclo);
     var pos=vezGirada%pool.length,e=pool[ordem[pos]];
-    while(usadosNaFase[tipo+"|"+e.q]&&pos<pool.length-1){pos++;e=pool[ordem[pos]]}
-    usadosNaFase[tipo+"|"+e.q]=1;
+    for(var tent=0;usadosNaFase[tipo+"|"+e.q+"|"+e.a]&&tent<pool.length;tent++){pos=(pos+1)%pool.length;e=pool[ordem[pos]]}
+    usadosNaFase[tipo+"|"+e.q+"|"+e.a]=1;
     qs.push(makeQuestion(e,n*100003+i*7919+104729+extra*131,
       posicoes[(inicio+i+giro)%160]));
   });
@@ -777,8 +777,6 @@ function codeChecksum(payload){
 function maxCoins(unlocked){
   var vencidas=Math.min(Math.max(unlocked-1,0),50),total=0;
   for(var n=1;n<=vencidas;n++)total+=isBoss(n)?100:45;
-  /* + moedas das perguntas da fase atual, ainda não vencida */
-  if(unlocked>=1&&unlocked<=50)total+=isBoss(unlocked)?50:30;
   return total;
 }
 function encodeCode(unlocked,stars,coins){
@@ -1134,7 +1132,7 @@ function rotuloVoz(){
   b.textContent=falando?"⏹️ Parar a voz":"🔊 Ouvir a pergunta";
 }
 function speak(text,aoTerminar){
-  legenda(text);
+  legenda(text);pauseTimer();
   if(!state.sound){
     if(aoTerminar)aoTerminar();
     return false;
@@ -1144,7 +1142,7 @@ function speak(text,aoTerminar){
     if(aoTerminar)aoTerminar();
     return false;
   }
-  stopVoice();
+  stopVoice(true);
   try{
   var u=new SpeechSynthesisUtterance(text);
   u.lang="pt-BR";u.rate=.95;u.pitch=1.05;
@@ -1164,12 +1162,12 @@ function speak(text,aoTerminar){
     if(aoTerminar)aoTerminar();return false}
   return true;
 }
-function stopVoice(){
+function stopVoice(semRetomar){
   if("speechSynthesis" in window)speechSynthesis.cancel();
   var cb=falaCallback;falaCallback=null;falando=false;rotuloVoz();
   /* parar a voz resolve quem esperava a fala (feedback, cronômetro) */
   if(cb)cb();
-  retomarTimerSePode();
+  if(!semRetomar)retomarTimerSePode();
 }
 try{if("speechSynthesis" in window&&speechSynthesis.addEventListener)
   speechSynthesis.addEventListener("voiceschanged",function(){})}catch(e){}
@@ -1387,7 +1385,7 @@ function winPhase(){
   var n=game.fase.numero;
   var stars=(game.errors===0&&!game.hintUsed)?3:(game.errors<=1?2:1);
   var prev=state.phaseStars[n]||0;
-  var bonus=prev?0:(game.semCoracoes?(game.fase.chefao?30:0):game.hearts*5+(game.fase.chefao?30:0));
+  var bonus=prev?0:(game.semCoracoes?(game.fase.chefao?50:15):game.hearts*5+(game.fase.chefao?30:0));
   state.coins+=bonus;
   if(stars>prev){state.stars=Math.min(150,state.stars+stars-prev);state.phaseStars[n]=stars}
   if(n>=state.unlocked&&state.unlocked<=50)state.unlocked=n+1;
@@ -1455,6 +1453,7 @@ $("btnPrint").addEventListener("click",function(){window.print()});
 
 /* botões do jogo */
 $("btnVoice").addEventListener("click",function(){
+  if(game&&game.locked&&!falando)return;
   if(falando){stopVoice();return}
   if(game&&game.legendaPausada){
     game.legendaPausada=false;retomarTimerSePode();return;
@@ -1561,7 +1560,7 @@ $("btnLoadCode").addEventListener("click",function(){
   }
   gameToken++;stopTimer();stopVoice();
   state.unlocked=data.unlocked;state.stars=data.stars;state.coins=data.coins;
-  state.phaseStars={};state.coinSlots={};state.historico={};state.tentativas={};
+  state.phaseStars={};state.coinSlots={};/* historico/tentativas preservados: recarregar código não apaga relatório */
   /* distribui as estrelas do código entre as fases vencidas: a soma bate
      com o total, então rejogar não conta estrela duas vezes */
   var restantes=data.stars;
@@ -1638,8 +1637,7 @@ if(game){
   }else if(game.pending==="advance"&&game.qi+1>=game.fase.perguntas.length){
     game.pending=null;game.qi++;show("game");winPhase();
   }else{
-    if(game.pending==="swap"&&game.pendingQuestion)
-      game.fase.perguntas[game.qi]=game.pendingQuestion;
+    if(game.pending==="swap"&&game.pendingQuestion){game.fase.perguntas[game.qi]=game.pendingQuestion;game.timerRestanteMs=null}
     var eraAdvance=game.pending==="advance";
     if(eraAdvance){game.qi++;game.timerRestanteMs=null}
     game.pending=null;game.pendingQuestion=null;
