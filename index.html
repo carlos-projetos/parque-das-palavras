@@ -86,10 +86,10 @@ button:focus-visible,input:focus-visible{outline:4px solid #5b3df0;outline-offse
 .bigbtn{background:var(--panel);border:3px solid var(--line);border-radius:999px;padding:13px 22px;
   font-weight:900;font-size:1.05rem;box-shadow:0 5px 0 rgba(23,50,79,.18);min-height:52px}
 .bigbtn:active{transform:translateY(3px);box-shadow:none}
-.areas-strip{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:22px}
-.area-chip{background:var(--panel);border:3px solid var(--line);border-radius:18px;padding:12px 8px;text-align:center;box-shadow:var(--shadow)}
-.area-chip b{display:block;font-size:.98rem;line-height:1.15}
-.area-chip small{color:var(--muted);font-weight:700}
+.areas-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:22px}
+.area-chip{background:var(--panel);border:3px solid var(--line);border-radius:18px;padding:12px 8px;text-align:center;box-shadow:var(--shadow);min-width:0}
+.area-chip b{display:block;font-size:.98rem;line-height:1.15;overflow-wrap:anywhere}
+.area-chip small{color:var(--muted);font-weight:700;overflow-wrap:anywhere}
 .area-chip .dot{width:34px;height:34px;border-radius:50%;margin:0 auto 7px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:1.05rem}
 footer{margin-top:26px;text-align:center;color:var(--ink);font-weight:700}
 footer .links{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
@@ -201,7 +201,7 @@ th{background:var(--panel2)}
   .play{margin:10px auto 8px;padding:16px 22px;font-size:clamp(1.6rem,7vw,2rem)}
   .subrow{justify-content:center}
   .sofia{width:min(150px,44vw)}.speech{font-size:.95rem;padding:9px 12px}
-  .areas-strip{grid-template-columns:repeat(2,1fr)}
+  .areas-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .areas-strip .area-chip:last-child{grid-column:span 2}
   .opts{grid-template-columns:1fr}
   .panel{padding:14px}.qcard{padding:16px}.path{gap:6px}
@@ -211,7 +211,8 @@ th{background:var(--panel2)}
   th,td{padding:8px;font-size:.94rem}
 }
 .legenda{position:sticky;bottom:10px;z-index:20;margin-top:10px;background:#17324f;color:#fff;border-radius:14px;padding:10px 14px;
-  font-weight:700;line-height:1.5;display:none;max-height:28dvh;overflow-y:auto;overscroll-behavior:contain;pointer-events:none}
+  font-weight:700;line-height:1.5;display:none;max-height:28dvh;overflow-y:auto;overscroll-behavior:contain}
+.legenda:focus-visible{outline:4px solid #5b3df0;outline-offset:2px;box-shadow:0 0 0 7px #fff}
 .legenda.on{display:block}
 .libras{margin-top:10px;background:var(--panel);border:3px dashed var(--line);border-radius:14px;
   padding:10px 14px;font-weight:700;line-height:1.5;display:flex;gap:12px;align-items:center;text-align:left}
@@ -225,10 +226,19 @@ th{background:var(--panel2)}
 @media print{
   .letters,.cloud,.hud,footer,.tools,.subrow,.legenda,.libras{display:none!important}
   body{background:#fff}.panel,.qcard{box-shadow:none}
+  /* botao "Imprimir relatorio": sai so o relatorio, nao a pagina inteira */
+  body.printing-report .view{display:none!important}
+  body.printing-report #view-prof{display:block!important}
+  body.printing-report #view-prof .panel>*{display:none!important}
+  body.printing-report #view-prof #relatorioTitulo,
+  body.printing-report #view-prof #relatorioProf{display:block!important}
+  body.printing-report .tablewrap{overflow:visible}
+  body.printing-report table{font-size:.82rem}
 }
+caption{text-align:left;font-weight:900;padding:6px 2px}
 html,body{overflow-x:clip}
 .wrap{max-width:min(1060px,100%)}
-.logo,.question,.opt,button{overflow-wrap:anywhere}
+.logo,.question,.opt,button,.bubble,.passage,.speech,.tagline,.lead,.prose,.chip,.pill,.hearts,.aval{overflow-wrap:anywhere}
 .opts{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:560px){.opts{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -270,6 +280,7 @@ html,body{overflow-x:clip}
       </div>
       <div class="sofia-box">
         <div class="speech" id="homeSpeech">Oi! Eu sou a Sofia. Vamos brincar com as palavras?</div>
+        <button class="bigbtn" id="btnHomeVoice" style="margin:4px 0 8px">🔊 Ouvir a Sofia</button>
         <div id="sofiaHome"></div>
       </div>
     </div>
@@ -304,7 +315,7 @@ html,body{overflow-x:clip}
     <div class="qcard">
       <div class="qmeta" id="qMeta"></div>
       <div class="passage" id="passage" hidden></div>
-      <p class="question" id="question" tabindex="-1"></p>
+      <h2 class="question" id="question" tabindex="-1"></h2>
       <div class="tools">
         <button class="toolbtn voice" id="btnVoice" aria-pressed="false">🔊 Ouvir a pergunta</button>
         <button class="toolbtn hint" id="btnHint">💡 Dica (1 por fase)</button>
@@ -313,13 +324,13 @@ html,body{overflow-x:clip}
     </div>
     <div class="guide">
       <div id="sofiaGame"></div>
-      <div class="bubble" id="sofiaSay"></div>
+      <div class="bubble" id="sofiaSay" tabindex="-1"></div>
     </div>
     <div class="libras" id="librasParado"><span class="avatar-parado" aria-hidden="true">🤟</span>
       <span><b>Libras:</b> avatar parado, sem tradução automática.
       A janela de Libras só entra com intérprete humano.</span></div>
   </section>
-  <div class="legenda" id="legenda" role="status" aria-live="polite"></div>
+  <div class="legenda" id="legenda" role="status" aria-live="polite" tabindex="0" aria-label="Legenda do que a Sofia fala"></div>
 
   <!-- RESULTADO -->
   <section class="view" id="view-result">
@@ -362,7 +373,7 @@ html,body{overflow-x:clip}
       <p class="lead" style="text-align:center">Sem cadastro e sem senha: seu progresso fica salvo neste aparelho e também mora neste código curtinho, para levar a outro aparelho.
         Cole aqui um código guardado para retomar de onde parou.</p>
       <div class="codebox">
-        <input id="codeIn" placeholder="PP-XXXXXXX-XX" aria-label="Cole seu código" autocomplete="off" spellcheck="false">
+        <input id="codeIn" placeholder="PP-XXXXXXX-XX" aria-label="Cole seu código" autocomplete="off" spellcheck="false" maxlength="24">
         <button class="bigbtn" id="btnLoadCode">Continuar ▶</button>
       </div>
       <p class="msg" id="codeMsg" aria-live="polite"></p>
@@ -419,7 +430,7 @@ html,body{overflow-x:clip}
         é coletado: o progresso fica salvo neste aparelho e no código que ele mesmo guarda.
       </div>
 
-      <h3>Relatório desta partida (neste aparelho)</h3>
+      <h3 id="relatorioTitulo">Relatório desta partida (neste aparelho)</h3>
       <div id="relatorioProf"><p class="lead">Jogue uma fase para o relatório aparecer aqui.</p></div>
       <div class="subrow" style="margin:10px 0 4px">
         <button class="bigbtn" id="btnPrint">🖨️ Imprimir relatório</button>
@@ -509,14 +520,14 @@ var BANCO=[
 /* ---- ÁREA 1 · PRAÇA DO VOCABULÁRIO ---- */
 {t:"significado",q:"O que significa a palavra “veloz”?",a:"rápido",d:["lento","devagar","parado"],h:"Pense numa corrida: quem chega primeiro é…"},
 {t:"significado",q:"O que significa a palavra “encantado”?",a:"maravilhado",d:["assustado","distraído","envergonhado"],h:"É o que a gente sente vendo algo muito bonito."},
-{t:"significado",q:"O que significa a palavra “gigante”?",a:"muito grande",d:["muito pequeno","de tamanho comum","um pouco maior"],h:"Compare com uma formiga: o elefante é…"},
+{t:"significado",q:"O que significa a palavra “gigante”?",a:"muito grande",d:["muito pequeno","de tamanho comum","pequeno"],h:"Compare com uma formiga: o elefante é…"},
 {t:"significado",q:"O que significa a palavra “corajoso”?",a:"que enfrenta o medo",d:["que só sente alegria","que evita desafios","que só age acompanhado"],h:"Pense num herói diante de um desafio."},
 {t:"significado",q:"O que significa a palavra “silencioso”?",a:"sem barulho",d:["com muito barulho","com eco","sem luz"],h:"É como fica a biblioteca na hora da leitura."},
 {t:"significado",q:"O que significa a palavra “curioso”?",a:"que quer descobrir e aprender",d:["que não presta atenção em nada","que esquece de tudo que ouve","que fala muito alto o tempo todo"],h:"É quem faz muitas perguntas sobre o mundo."},
-{t:"significado",q:"O que significa a palavra “generoso”?",a:"que reparte com os outros",d:["que guarda tudo só para si mesmo","que chega sempre atrasado a tudo","que corre muito depressa sempre"],h:"É quem divide o lanche com o colega."},
+{t:"significado",q:"O que significa a palavra “generoso”?",a:"que reparte com os outros",d:["que guarda tudo só para si mesmo","que chega sempre atrasado a tudo","que corre depressa"],h:"É quem divide o lanche com o colega."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “alegre”?",a:"contente",d:["preocupado","envergonhado","distraído"],h:"É o sentimento de quem ganhou um presente."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “bonito”?",a:"lindo",d:["colorido","novo","arrumado"],h:"Você diria isso de um pôr do sol."},
-{t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “começar”?",a:"iniciar",d:["continuar","descansar","preparar"],h:"É o que o juiz faz apitando o jogo."},
+{t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “começar”?",a:"iniciar",d:["continuar","descansar","parar"],h:"É o que o juiz faz apitando o jogo."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “ajudar”?",a:"auxiliar",d:["acompanhar","observar","esperar"],h:"É dar uma mão a quem precisa."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “olhar”?",a:"observar",d:["apontar","seguir","procurar"],h:"Usamos os olhos para fazer isso."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “terminar”?",a:"concluir",d:["começar","continuar","pausar"],h:"É fechar a última página da tarefa."},
@@ -524,12 +535,12 @@ var BANCO=[
 {t:"antonimo",q:"Qual é o contrário de “alto”?",a:"baixo",d:["comprido","largo","fino"],h:"Pense numa girafa e numa tartaruga."},
 {t:"antonimo",q:"Qual é o contrário de “quente”?",a:"frio",d:["morno","seco","abafado"],h:"É como fica o sorvete no congelador."},
 {t:"antonimo",q:"Qual é o contrário de “cheio”?",a:"vazio",d:["pesado","transbordando","fechado"],h:"É o copo depois que bebemos tudo."},
-{t:"antonimo",q:"Qual é o contrário de “perto”?",a:"longe",d:["ao lado","logo ali","vizinho"],h:"A Lua está bem assim da gente."},
-{t:"antonimo",q:"Qual é o contrário de “abrir”?",a:"fechar",d:["empurrar","girar a maçaneta","espiar pela fresta"],h:"Fazemos isso com a porta ao sair."},
+{t:"antonimo",q:"Qual é o contrário de “perto”?",a:"longe",d:["ao lado","logo ali","aqui"],h:"A Lua está bem assim da gente."},
+{t:"antonimo",q:"Qual é o contrário de “abrir”?",a:"fechar",d:["puxar","girar a maçaneta","espiar pela fresta"],h:"Fazemos isso com a porta ao sair."},
 {t:"antonimo",q:"Qual é o contrário de “chegar”?",a:"partir",d:["entrar","voltar","ficar"],h:"É ir embora, deixar o lugar."},
 {t:"antonimo",q:"Qual é o contrário de “claro”?",a:"escuro",d:["brilhante","colorido","transparente"],h:"É como fica o quarto sem luz nenhuma."},
 {t:"proibida",q:"Palavra proibida: “grande”. Qual palavra diz quase o mesmo sem usar a proibida?",a:"enorme",d:["colorido","barulhento","novo"],h:"Serve para falar de uma baleia."},
-{t:"proibida",q:"Palavra proibida: “rápido”. Qual palavra diz quase o mesmo sem usar a proibida?",a:"veloz",d:["barulhento","colorido","pesado"],h:"Serve para falar de um foguete."},
+{t:"proibida",q:"Palavra proibida: “rápido”. Qual palavra diz quase o mesmo sem usar a proibida?",a:"veloz",d:["barulhento","colorido","leve"],h:"Serve para falar de um foguete."},
 {t:"proibida",q:"Palavra proibida: “bonito”. Qual palavra diz quase o mesmo sem usar a proibida?",a:"belo",d:["colorido","brilhante","novo"],h:"Serve para falar de uma flor."},
 {t:"proibida",q:"Palavra proibida: “casa”. Qual palavra diz quase o mesmo sem usar a proibida?",a:"moradia",d:["quintal","telhado","bairro"],h:"É o lugar onde a família vive."},
 {t:"proibida",q:"Palavra proibida: “feliz”. Qual palavra diz quase o mesmo sem usar a proibida?",a:"radiante",d:["calmo","descansado","quieto"],h:"É brilhar de alegria."},
@@ -568,12 +579,12 @@ var BANCO=[
 {t:"pontuacao",q:"Qual frase é uma pergunta pontuada certinha?",a:"Você vai ao parque hoje?",d:["Você vai ao parque hoje.","Você vai, ao parque hoje?","Você vai ao parque, hoje"],h:"É uma pergunta: qual sinal fecha pergunta?"},
 {t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Socorro! O cachorro fugiu!",d:["Socorro, o cachorro fugiu","Socorro o cachorro, fugiu","Socorro! o cachorro fugiu"],h:"Depois da exclamação, a frase nova começa com letra maiúscula."},
 {t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Comprei maçãs, bananas e laranjas.",d:["Comprei maçãs bananas e laranjas","Comprei, maçãs bananas, e laranjas.","Comprei maçãs bananas, e, laranjas."],h:"A lista separa os itens com vírgula."},
-{t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Ana disse: — Vamos brincar!",d:["Ana disse vamos brincar","Ana, disse: vamos, brincar?","Ana disse: vamos brincar!"],h:"Depois de “disse” vêm dois-pontos e travessão."},
+{t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Ana disse: — Vamos brincar!",d:["Ana disse vamos brincar","Ana, disse: vamos, brincar?","Ana disse: vamos brincar"],h:"Depois de “disse” vêm dois-pontos e travessão."},
 {t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"O cachorro correu, pulou e latiu.",d:["O cachorro correu pulou e latiu","O, cachorro correu, pulou, e latiu.","O cachorro, correu pulou e, latiu"],h:"A vírgula separa as ações e o ponto fecha a frase."},
 {t:"pontuacao",q:"Qual frase é uma pergunta pontuada certinha?",a:"Onde você guardou o lápis?",d:["Onde você guardou o lápis.","Onde, você guardou o lápis?","Onde você guardou, o lápis?"],h:"Pergunta termina com qual sinal?"},
 {t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Na salada vão alface, tomate e cenoura.",d:["Na salada vão alface tomate e cenoura","Na, salada vão alface tomate, e cenoura.","Na salada vão, alface tomate e, cenoura."],h:"A lista separa os itens com vírgula."},
 {t:"concordancia",q:"Complete: “As crianças ___ no parque agora.”",a:"brincam",d:["brinca","brincando","brincou"],h:"“As crianças” é plural: o verbo acompanha."},
-{t:"concordancia",q:"Complete: “Todos os dias, o passarinho ___ bem cedinho.”",a:"canta",d:["cantam","cantamos","cantou"],h:"Um passarinho só: verbo no singular."},
+{t:"concordancia",q:"Complete: “Todos os dias, o passarinho ___ bem cedinho.”",a:"canta",d:["cantam","cantamos","cantando"],h:"Um passarinho só: verbo no singular."},
 {t:"concordancia",q:"Complete: “Nós ___ para a escola de ônibus.”",a:"vamos",d:["vai","vão","foi"],h:"“Nós” pede o verbo com -mos."},
 {t:"concordancia",q:"Complete: “As flores do jardim estão ___.”",a:"coloridas",d:["colorida","colorido","coloridos"],h:"“Flores” é feminino e plural."},
 {t:"concordancia",q:"Complete: “Eu e meu irmão ___ futebol no sábado.”",a:"jogamos",d:["joga","jogam","jogou"],h:"Eu + irmão = nós."},
@@ -599,9 +610,9 @@ var BANCO=[
 {t:"codigo",q:"Código secreto: junte as sílabas BO + LA. Que palavra forma?",a:"bola",d:["bolo","loba","bota"],h:"É redonda e quica."},
 {t:"codigo",q:"Código secreto: qual é a primeira sílaba de “banana”?",a:"ba",d:["na","an","ba-na"],h:"Separe em sílabas e pegue só a primeira."},
 {t:"codigo",q:"Código secreto: troque a primeira letra de “pato” por G. Que palavra forma?",a:"gato",d:["pata","galo","mato"],h:"Muda o som inicial e vira outro animal."},
-{t:"codigo",q:"Código secreto: qual palavra rima com “coração”?",a:"canção",d:["casa","janela","mesa"],h:"Escute o final: -ção rima com -ção."},
+{t:"codigo",q:"Código secreto: qual palavra rima com “coração”?",a:"canção",d:["casa","janela","mesa"],h:"Escute o som final das palavras e compare."},
 {t:"codigo",q:"Código secreto: junte as sílabas BO + NE + CA. Que palavra forma?",a:"boneca",d:["boneco","bota","caneca"],h:"É um brinquedo de faz de conta."},
-{t:"codigo",q:"Código secreto: qual palavra rima com “flor”?",a:"amor",d:["jardim","casa","mesa"],h:"Escute o final: -or rima com -or."},
+{t:"codigo",q:"Código secreto: qual palavra rima com “flor”?",a:"amor",d:["jardim","casa","mesa"],h:"Escute o som final das palavras e compare."},
 /* ---- ÁREA 5 · CASTELO DA REVISÃO ---- */
 {t:"ortografia",q:"Qual palavra está escrita certinha?",a:"girassol",d:["girasol","jirassol","girassou"],h:"Ela acompanha o sol no céu."},
 {t:"ortografia",q:"Qual palavra está escrita certinha?",a:"exceção",d:["exeção","excessão","eceção"],h:"É o caso que foge da regra."},
@@ -619,10 +630,10 @@ var BANCO=[
 {t:"gramatica",q:"Na frase “Eles chegaram cedo”, qual palavra substitui o nome das pessoas?",a:"Eles",d:["chegaram","cedo","alunos"],h:"É um pronome: aponta sem nomear."},
 {t:"gramatica",q:"Qual é o plural de “papel”?",a:"papéis",d:["papels","papéiz","papeis"],h:"É mais de um papel."},
 {t:"gramatica",q:"Na frase “A casa azul fica na esquina”, qual palavra é o adjetivo (qualidade)?",a:"azul",d:["casa","esquina","fica"],h:"Conta a cor da casa."},
-{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"A gente foi ao parque ontem.",d:["A gente fomos ao parque ontem.","Agente foi ao parque onte.","A gente foi no parque ontem cedo demaisss."],h:"“A gente” combina com “foi”."},
-{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Havia muitas crianças na praça.",d:["Haviam muitas crianças na praça.","Havia muitas criança na praça.","Avia muitas crianças na praça."],h:"“Havia” não vai para o plural aqui."},
+{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"A gente foi ao parque ontem.",d:["A gente fomos ao parque ontem.","Agente foi ao parque onte.","A gente foi no parque ontem cedo demaisss."],h:"“A gente” combina com o verbo no singular."},
+{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Havia muitas crianças na praça.",d:["Haviam muitas crianças na praça.","Havia muitas criança na praça.","Avia muitas crianças na praça."],h:"O verbo haver, indicando existência, fica no singular."},
 {t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Ela trouxe o caderno para a aula.",d:["Ela trousse o caderno para a aula.","Ela trouxe o caderno pra aula de onte.","Ela trazeu o caderno para a aula."],h:"Releia o verbo com calma."},
-{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Os alunos fizeram a lição com capricho.",d:["Os alunos fez a lição com capricho.","Os aluno fizeram a lição com capricho.","Os alunos fizeram a lição com caprixo."],h:"“Alunos” pede “fizeram”."},
+{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Os alunos fizeram a lição com capricho.",d:["Os alunos fez a lição com capricho.","Os aluno fizeram a lição com capricho.","Os alunos fizeram a lição com caprixo."],h:"Sujeito no plural pede o verbo no plural."},
 {t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Você quer brincar comigo?",d:["Você quer brincar com migo?","Você quer brinca comigo?","Voce quer brincar comigo"],h:"Releia o final da frase com calma."},
 {t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Faz dois anos que estudo aqui.",d:["Fazem dois anos que estudo aqui.","Faz dois ano que estudo aqui.","Fas dois anos que estudo aqui."],h:"Tempo passado usa “faz”, no singular."},
 {t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"As meninas chegaram cedo hoje.",d:["As meninas chegou cedo hoje.","A meninas chegaram cedo hoje.","As meninas chegaran cedo hoje."],h:"Confira se o sujeito e o verbo combinam."},
@@ -630,7 +641,7 @@ var BANCO=[
 /* ---- ampliação 30/12/2026: pool de cada tipo igual ao uso nas 50 fases,
    para a jornada inteira não repetir pergunta idêntica ---- */
 {t:"significado",q:"O que significa a palavra “astuto”?",a:"esperto e sagaz",d:["distraído e lento","tímido e calado","cansado e sonolento"],h:"É quem percebe a armadilha antes de cair nela."},
-{t:"significado",q:"O que significa a palavra “frágil”?",a:"que quebra fácil",d:["que dura para sempre","que pesa muito no colo","que brilha no escuro"],h:"Pense numa casca de ovo na mão."},
+{t:"significado",q:"O que significa a palavra “frágil”?",a:"que quebra fácil",d:["que dura para sempre","que pesa muito no colo","que brilha"],h:"Pense numa casca de ovo na mão."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “triste”?",a:"abatido",d:["animado","apressado","curioso"],h:"É como fica quem perdeu o brinquedo preferido."},
 {t:"antonimo",q:"Qual é o contrário de “subir”?",a:"descer",d:["escalar","pular alto","correr depressa"],h:"É o caminho de volta da escada."},
 {t:"compreensao",x:"No recreio, Heitor trocou uma figurinha repetida com a colega. Ele ganhou a figurinha do goleiro, que faltava no álbum.",q:"Qual figurinha Heitor ganhou na troca?",a:"A figurinha do goleiro",d:["A do juiz da partida","A do estádio lotado","A da bola de futebol"],h:"Volte à segunda frase do texto."},
@@ -651,9 +662,9 @@ var BANCO=[
 {t:"pontuacao",q:"Qual frase é uma pergunta pontuada certinha?",a:"Você trouxe a borracha emprestada?",d:["Você trouxe a borracha emprestada.","Você trouxe, a borracha emprestada?","Você trouxe a borracha, emprestada"],h:"É uma pergunta: qual sinal fecha pergunta?"},
 {t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Na mochila vão caderno, lápis e régua.",d:["Na mochila vão caderno lápis e régua","Na, mochila vão caderno lápis, e régua.","Na mochila vão, caderno lápis e, régua."],h:"A lista separa os itens com vírgula."},
 {t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Cuidado! O piso está molhado!",d:["Cuidado, o piso está molhado","Cuidado o piso, está molhado","Cuidado! o piso está molhado"],h:"Depois da exclamação, a frase nova começa com letra maiúscula."},
-{t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Pedro perguntou: — Posso brincar também?",d:["Pedro perguntou posso brincar também","Pedro, perguntou: posso, brincar também?","Pedro perguntou: posso brincar também?"],h:"Depois de “perguntou” vêm dois-pontos e travessão."},
+{t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Pedro perguntou: — Posso brincar também?",d:["Pedro perguntou posso brincar também","Pedro, perguntou: posso, brincar também?","Pedro perguntou: posso brincar também"],h:"Depois de “perguntou” vêm dois-pontos e travessão."},
 {t:"concordancia",q:"Complete: “Os alunos ___ a tarefa ontem.”",a:"entregaram",d:["entregou","entregamos","entregando"],h:"“Os alunos” é plural e foi ontem."},
-{t:"concordancia",q:"Complete: “Agora, a borboleta ___ de flor em flor.”",a:"voa",d:["voam","voamos","voou"],h:"Uma borboleta só: verbo no singular."},
+{t:"concordancia",q:"Complete: “Agora, a borboleta ___ de flor em flor.”",a:"voa",d:["voam","voamos","voando"],h:"Uma borboleta só: verbo no singular."},
 {t:"concordancia",q:"Complete: “Nós ___ na biblioteca depois do almoço.”",a:"lemos",d:["lê","leem","lendo"],h:"“Nós” pede o verbo terminando em -mos."},
 {t:"pistas",q:"Pistas: tem teclas pretas e brancas, pedais e se toca com as duas mãos. O que é?",a:"piano",d:["violão","tambor","flauta"],h:"Ele fica na sala de música e é bem grandão."},
 {t:"pistas",q:"Pistas: mora no mar, tem oito braços e solta tinta para fugir. Quem é?",a:"polvo",d:["caranguejo","estrela-do-mar","cavalo-marinho"],h:"Ele se esconde entre as pedras do fundo do mar."},
@@ -664,7 +675,7 @@ var BANCO=[
 {t:"veredito",x:"Caso: o chão da varanda amanheceu cheio de folhas secas, mas ninguém varreu. A árvore do quintal estava quase sem folhas e o vento soprou a noite toda.",q:"Veredito do detetive: de onde vieram as folhas?",a:"Da árvore, derrubadas pelo vento",d:["Alguém espalhou as folhas","O cachorro trouxe as folhas","As folhas caíram do telhado"],h:"Junte o quintal com o que soprou a noite toda."},
 {t:"codigo",q:"Código secreto: junte as sílabas PA + TO. Que palavra forma?",a:"pato",d:["pata","topa","tapa"],h:"É o animal que nada e faz quá-quá."},
 {t:"codigo",q:"Código secreto: qual é a primeira sílaba de “janela”?",a:"ja",d:["ne","la","ja-ne"],h:"Separe em sílabas e pegue só a primeira."},
-{t:"codigo",q:"Código secreto: qual palavra rima com “balão”?",a:"avião",d:["balde","janela","mesa"],h:"Escute o final: -ão rima com -ão."},
+{t:"codigo",q:"Código secreto: qual palavra rima com “balão”?",a:"avião",d:["balde","janela","mesa"],h:"Escute o som final das palavras e compare."},
 {t:"ortografia",q:"Qual palavra está escrita certinha?",a:"bicicleta",d:["bicicreta","bisicleta","bicikleta"],h:"Ela tem duas rodas e pedais."},
 {t:"ortografia",q:"Qual palavra está escrita certinha?",a:"exercício",d:["exercicio","ezercício","exercissio"],h:"É a atividade que a professora passa no caderno."},
 {t:"ortografia",q:"Qual palavra está escrita certinha?",a:"piscina",d:["pissina","picina","piscinna"],h:"É o lugar de nadar no calor."},
@@ -672,13 +683,13 @@ var BANCO=[
 {t:"gramatica",q:"Qual é o plural de “animal”?",a:"animais",d:["animals","animales","animalis"],h:"É mais de um bicho."},
 {t:"gramatica",q:"Na frase “Maria comprou flores”, qual palavra é o verbo (ação) da frase?",a:"comprou",d:["Maria","flores","ontem"],h:"É o que Maria fez."},
 {t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Os meninos brincaram no quintal ontem.",d:["Os meninos brincou no quintal ontem.","Os menino brincaram no quintal ontem.","Os meninos brincaram no quintal onte."],h:"“Meninos” pede o verbo no plural."},
-{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Nós vamos à escola amanhã.",d:["Nós vai à escola amanhã.","Nós vamos a escola amanhã.","Nós vamos à escola amanhãm."],h:"Confira o verbo e a crase de “à escola”."},
+{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Nós vamos à escola amanhã.",d:["Nós vai à escola amanhã.","Nós vamos à escolas amanhã.","Nós vamos à escola amanhãm."],h:"Confira o verbo e a crase com calma."},
 /* reserva de troca após erro: 1 item a mais por tipo (banco 176) */
 {t:"significado",q:"O que significa a palavra “cuidadoso”?",a:"que presta atenção",d:["que faz tudo correndo","que esquece as coisas","que fala sem pensar"],h:"É quem olha bem antes de atravessar a rua."},
 {t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “feliz”?",a:"alegre",d:["cansado","preocupado","envergonhado"],h:"Quem está assim vive sorrindo."},
 {t:"antonimo",q:"Qual é o contrário de “dentro”?",a:"fora",d:["embaixo","atrás","ao lado"],h:"É o outro lado da caixa."},
 {t:"proibida",q:"Palavra proibida: “cansado”. Qual palavra diz quase o mesmo sem usar a proibida?",a:"exausto",d:["descansado","animado","apressado"],h:"É como fica quem correu a tarde toda."},
-{t:"compreensao",x:"A turma plantou feijão no algodão molhado. Em poucos dias, brotaram folhinhas verdes nos copinhos da janela.",q:"Onde estavam os copinhos?",a:"Na janela da sala",d:["No pátio da escola","Dentro da mochila","Em cima da geladeira"],h:"Volte ao final do texto."},
+{t:"compreensao",x:"A turma plantou feijão no algodão molhado. Em poucos dias, brotaram folhinhas verdes nos copinhos da janela.",q:"Onde estavam os copinhos?",a:"Na janela",d:["No pátio da escola","Dentro da mochila","Em cima da geladeira"],h:"Volte ao final do texto."},
 {t:"caca",x:"O coelho branco pulou a cerca do quintal.",q:"Caça no texto: qual palavra conta a cor do coelho?",a:"branco",d:["coelho","pulou","cerca"],h:"Conta como é a pelagem do coelho."},
 {t:"inferencia",x:"Ao abrir o presente, Nina abriu um sorriso enorme e abraçou a tia bem apertado.",q:"Como Nina provavelmente se sentiu?",a:"Muito feliz",d:["Com medo","Bem entediada","Com sono"],h:"Sorriso enorme e abraço são as pistas."},
 {t:"embaralhada",q:"Frase embaralhada: “biblioteca / livros / muitos / tem / a”. Qual frase está montada certinha?",a:"A biblioteca tem muitos livros.",d:["Livros muitos a tem biblioteca.","Tem biblioteca a livros muitos.","Muitos a biblioteca tem livros."],h:"Comece pelo lugar dos livros."},
@@ -689,7 +700,57 @@ var BANCO=[
 {t:"codigo",q:"Código secreto: qual é a primeira sílaba de “pipoca”?",a:"pi",d:["po","ca","pi-po"],h:"Separe em sílabas e pegue só a primeira."},
 {t:"ortografia",q:"Qual palavra está escrita certinha?",a:"mochila",d:["moxila","móchila","mochilla"],h:"É onde a gente guarda o caderno para a escola."},
 {t:"gramatica",q:"Qual é o plural de “flor”?",a:"flores",d:["flors","florez","florzes"],h:"É mais de uma flor no jardim."},
-{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Eles trouxeram a bola para o recreio.",d:["Eles trousse a bola para o recreio.","Eles trouxeram a bola para o recreioo.","Eles trouxe a bola para o recreio."],h:"Confira o verbo: eles trouxeram."}
+{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Eles trouxeram a bola para o recreio.",d:["Eles trousse a bola para o recreio.","Eles trouxeram a bola para o recreioo.","Eles trouxe a bola para o recreio."],h:"Confira se o verbo combina com o sujeito no plural."},
+/* ampliação 30/12/2026 (rodada 07h): reserva de troca de 4 itens por
+   tipo (banco 224) — errar até 4x no mesmo tipo não repete pergunta */
+{t:"significado",q:"O que significa a palavra “prudente”?",a:"que pensa antes de agir",d:["que age sem pensar em nada","que fala muito alto sempre","que esquece tudo depressa"],h:"É quem olha dos dois lados antes de atravessar."},
+{t:"significado",q:"O que significa a palavra “transparente”?",a:"que deixa ver através",d:["que esconde tudo atrás","que faz muito barulho","que pesa bastante no colo"],h:"Pense no vidro limpo da janela."},
+{t:"significado",q:"O que significa a palavra “raro”?",a:"difícil de encontrar",d:["fácil de achar em todo lugar","que aparece todo dia","que todo mundo tem igual"],h:"É como um trevo de quatro folhas."},
+{t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “caminho”?",a:"trajeto",d:["destino","chegada","partida"],h:"É por onde a gente passa para chegar."},
+{t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “esconder”?",a:"ocultar",d:["mostrar","procurar","encontrar"],h:"É guardar longe dos olhos de todo mundo."},
+{t:"sinonimo",q:"Qual palavra tem o mesmo sentido de “escuro”?",a:"sombrio",d:["claro","brilhante","iluminado"],h:"É como fica o quarto sem luz nenhuma."},
+{t:"antonimo",q:"Qual é o contrário de “cedo”?",a:"tarde",d:["logo","agora","antes"],h:"É quando o relógio já passou da hora combinada."},
+{t:"antonimo",q:"Qual é o contrário de “molhado”?",a:"seco",d:["úmido","encharcado","gelado"],h:"É como fica a roupa depois de passar pelo varal."},
+{t:"antonimo",q:"Qual é o contrário de “fácil”?",a:"difícil",d:["simples","leve","rápido"],h:"É a conta que faz a gente pensar bastante."},
+{t:"proibida",q:"Palavra proibida: “falar”. Qual palavra diz quase o mesmo sem usar a proibida?",a:"dizer",d:["escutar","calar","ouvir"],h:"É usar a voz para contar alguma coisa."},
+{t:"proibida",q:"Palavra proibida: “pequeno”. Qual palavra diz quase o mesmo sem usar a proibida?",a:"minúsculo",d:["enorme","gigante","comprido"],h:"Serve para falar de uma formiguinha."},
+{t:"proibida",q:"Palavra proibida: “inteligente”. Qual palavra diz quase o mesmo sem usar a proibida?",a:"esperto",d:["distraído","esquecido","sonolento"],h:"É quem aprende e resolve rapidinho."},
+{t:"compreensao",x:"No sábado, a turma do bairro pintou o muro da pracinha com flores e passarinhos. A tinta foi doada pela papelaria da esquina.",q:"Quem doou a tinta?",a:"A papelaria da esquina",d:["A turma do bairro","A professora de artes","O dono da padaria"],h:"Volte à última frase do texto."},
+{t:"compreensao",x:"Ravi guardou as sementes de girassol numa latinha azul. Ele queria plantá-las quando a chuva chegasse.",q:"Onde Ravi guardou as sementes?",a:"Numa latinha azul",d:["Num vaso de barro","Dentro da mochila","Atrás da porta"],h:"Procure na primeira frase do texto."},
+{t:"compreensao",x:"A feira de ciências será na sexta-feira, no ginásio da escola. Cada turma apresentará um experimento.",q:"Onde será a feira de ciências?",a:"No ginásio da escola",d:["Na biblioteca municipal","No pátio da igreja","Na sala de informática"],h:"Está na primeira frase do texto."},
+{t:"caca",x:"O pintinho amarelo seguiu a galinha pelo terreiro.",q:"Caça no texto: qual palavra nomeia um animal filhote?",a:"pintinho",d:["amarelo","galinha","terreiro"],h:"É o filhotinho que segue a mãe pelo terreiro."},
+{t:"caca",x:"Beatriz regou as rosas vermelhas do canteiro.",q:"Caça no texto: qual palavra indica uma ação (verbo)?",a:"regou",d:["Beatriz","rosas","canteiro"],h:"É o que Beatriz fez com as rosas."},
+{t:"caca",x:"O ônibus amarelo parou em frente à escola.",q:"Caça no texto: qual palavra conta a cor do ônibus?",a:"amarelo",d:["ônibus","parou","escola"],h:"Conta como é a pintura dele."},
+{t:"inferencia",x:"Ao ouvir o apito, os jogadores correram para o meio do campo e o juiz levantou a bola.",q:"O que estava começando?",a:"Uma partida de futebol",d:["Um recreio na escola","Uma aula de música","Uma corrida de rua"],h:"Apito, campo e bola são as pistas."},
+{t:"inferencia",x:"Marta bocejou três vezes, esfregou os olhos e apoiou a cabeça na mesa.",q:"Como Marta provavelmente estava?",a:"Com muito sono",d:["Com muita fome","Com muito calor","Com muita pressa"],h:"Bocejo e olhos esfregados são as pistas."},
+{t:"inferencia",x:"O cachorro abanou o rabo, pulou nas pernas de Caio e lambeu a mão dele quando ele chegou.",q:"O que o cachorro provavelmente sentiu?",a:"Alegria ao ver Caio",d:["Medo de Caio","Raiva de Caio","Sono ao ver Caio"],h:"Rabo abanando e pulos são as pistas."},
+{t:"embaralhada",q:"Frase embaralhada: “meninas / as / corda / pulam”. Qual frase está montada certinha?",a:"As meninas pulam corda.",d:["Corda as pulam meninas.","Pulam corda meninas as.","As corda meninas pulam."],h:"Comece por quem pula."},
+{t:"embaralhada",q:"Frase embaralhada: “professor / o / quadro / escreveu / no”. Qual frase está montada certinha?",a:"O professor escreveu no quadro.",d:["Quadro no o escreveu professor.","Escreveu quadro professor o no.","O quadro professor escreveu no."],h:"Comece por quem escreveu."},
+{t:"embaralhada",q:"Frase embaralhada: “cachorro / o / osso / roeu / o”. Qual frase está montada certinha?",a:"O cachorro roeu o osso.",d:["Osso o roeu cachorro o.","Roeu osso o cachorro o.","O osso cachorro roeu o."],h:"Comece pelo animal da frase."},
+{t:"pontuacao",q:"Qual frase é uma pergunta pontuada certinha?",a:"Você viu meu caderno novo?",d:["Você viu meu caderno novo.","Você, viu meu caderno novo?","Você viu, meu caderno novo"],h:"Pergunta termina com qual sinal?"},
+{t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Na sacola vão pão, leite e frutas.",d:["Na sacola vão pão leite e frutas","Na, sacola vão pão leite, e frutas.","Na sacola vão pão leite, e, frutas."],h:"A lista separa os itens com vírgula."},
+{t:"pontuacao",q:"Qual frase está pontuada certinha?",a:"Maria avisou: — A aula vai começar!",d:["Maria avisou a aula vai começar","Maria, avisou: a, aula vai começar!","Maria avisou: a aula vai começar!"],h:"Depois de “avisou” vêm dois-pontos e travessão."},
+{t:"concordancia",q:"Complete: “Os gatos ___ no telhado agora.”",a:"dormem",d:["dorme","dormimos","dormindo"],h:"“Os gatos” é plural: o verbo acompanha."},
+{t:"concordancia",q:"Complete: “Nós ___ o ônibus na esquina ontem.”",a:"pegamos",d:["pega","pegam","pegando"],h:"“Nós” pede o verbo com -mos."},
+{t:"concordancia",q:"Complete: “A menina ___ a carta ontem à tarde.”",a:"escreveu",d:["escreveram","escrevemos","escrevendo"],h:"Uma menina só, e foi ontem."},
+{t:"pistas",q:"Pistas: tem quatro patas, relincha, usa ferradura e adora cenoura. Quem é?",a:"cavalo",d:["vaca","porco","cabra"],h:"Ele galopa pelo pasto."},
+{t:"pistas",q:"Pistas: tem guidão, duas rodas, pedais e campainha. O que é?",a:"bicicleta",d:["triciclo","patinete","skate"],h:"Você pedala para andar nela."},
+{t:"pistas",q:"Pistas: tem tromba comprida, orelhas grandes e presas de marfim. Quem é?",a:"elefante",d:["hipopótamo","rinoceronte","girafa"],h:"Ele é o maior animal da terra firme."},
+{t:"veredito",x:"Caso: a horta amanheceu com as cenouras roídas e havia pegadas de coelho entre os canteiros.",q:"Veredito do detetive: quem roeu as cenouras?",a:"O coelho",d:["O cachorro do vizinho","A galinha do quintal","Ninguém, elas sumiram sozinhas"],h:"Siga as pegadas entre os canteiros."},
+{t:"veredito",x:"Caso: o sino da escola tocou sozinho no recreio. O vento balançava as árvores e a corda do sino se mexia sem parar.",q:"Veredito do detetive: o que fez o sino tocar?",a:"O vento balançando a corda",d:["Um aluno escondido","O professor da turma","A chuva da tarde"],h:"Junte a corda se mexendo com o que balançava lá fora."},
+{t:"veredito",x:"Caso: sumiu a borracha nova da mesa de Bia. Na mochila de Enzo havia uma borracha igualzinha, com o nome de Bia escrito nela.",q:"Veredito do detetive: quem estava com a borracha de Bia?",a:"Enzo",d:["A professora","O zelador","Um colega de outra sala"],h:"A borracha com o nome de Bia estava com ele."},
+{t:"codigo",q:"Código secreto: junte as sílabas MA + LA. Que palavra forma?",a:"mala",d:["lama","bola","mapa"],h:"Nela a gente guarda roupa para viajar."},
+{t:"codigo",q:"Código secreto: qual é a primeira sílaba de “abacaxi”?",a:"a",d:["ba","ca","a-ba"],h:"Separe em sílabas e pegue só a primeira."},
+{t:"codigo",q:"Código secreto: qual palavra rima com “lua”?",a:"rua",d:["céu","estrela","nuvem"],h:"Escute o final: -ua rima com -ua."},
+{t:"ortografia",q:"Qual palavra está escrita certinha?",a:"caixa",d:["caicha","caxa","cáixa"],h:"Nela guardamos brinquedos e livros."},
+{t:"ortografia",q:"Qual palavra está escrita certinha?",a:"geladeira",d:["jeladeira","geladera","geladeirra"],h:"Ela guarda o leite bem geladinho."},
+{t:"ortografia",q:"Qual palavra está escrita certinha?",a:"cachorro",d:["caxorro","cachoro","cachorru"],h:"Ele abana o rabo quando a gente chega."},
+{t:"gramatica",q:"Qual é o plural de “cão”?",a:"cães",d:["cãos","cãezes","cãoes"],h:"É mais de um cachorro."},
+{t:"gramatica",q:"Na frase “A bola vermelha quicou”, qual palavra é o adjetivo (qualidade)?",a:"vermelha",d:["bola","quicou","quadra"],h:"Conta a cor da bola."},
+{t:"gramatica",q:"Qual destas palavras é um substantivo (nome de lugar)?",a:"escola",d:["estudar","alegre","depressa"],h:"É o lugar onde a turma aprende."},
+{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"As crianças trouxeram os cadernos ontem.",d:["As crianças trouxe os cadernos ontem.","As criança trouxeram os cadernos ontem.","As crianças trouxeram os cadernos onte."],h:"Confira o sujeito e o verbo no plural."},
+{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Nós fomos à feira no sábado.",d:["Nós foi à feira no sábado.","Nós fomos a feira no sábado.","Nós fomos à feira no sabado."],h:"Confira o verbo e a crase de “à feira”."},
+{t:"revisao",q:"Qual frase está escrita sem nenhum erro?",a:"Os pássaros cantaram ao amanhecer.",d:["Os pássaros cantou ao amanhecer.","Os pássaro cantaram ao amanhecer.","Os pássaros cantaram ao amanheçer."],h:"Confira o sujeito e o verbo no plural."}
 ];
 
 /* ============ LÓGICA PURA (fases, código PP, validação) ============ */
@@ -826,7 +887,7 @@ function buildPhase(n,seedExtra){
    Sem corações o erro pode se repetir muitas vezes: primeiro evita tudo que
    já foi perguntado e o mesmo enunciado; se o banco do tipo esgotar, recicla
    as antigas — mas nunca devolve a pergunta recém-errada. */
-function equivalentQuestion(tipo,evitar,seed,atual,posicao,nuncaChaves){
+function equivalentQuestion(tipo,evitar,seed,atual,posicao,nuncaChaves,futurasChaves){
   /* nuncaChaves: chaves (pergunta|resposta) das outras perguntas da fase.
      Mesmo com o banco do tipo esgotado (vistas cheias), a troca nunca
      duplica a mesma pergunta+resposta dentro da fase nem devolve a
@@ -840,6 +901,16 @@ function equivalentQuestion(tipo,evitar,seed,atual,posicao,nuncaChaves){
     e=pool[((seed+k)%pool.length+pool.length)%pool.length];
     if(!proibido(e)&&evitar.indexOf(e.q+"|"+e.a)<0)
       return makeQuestion(e,seed*7919+k*104729+17,posicao);
+  }
+  /* reciclagem: prefere item de fase futura (a mais distante) sobre item
+     ja respondido — ao chegar naquela fase, o startPhase substitui o
+     ja-visto; repetir o passado e que e repeticao de verdade */
+  if(futurasChaves&&futurasChaves.length){
+    var melhor=null,melhorDist=-1;
+    pool.forEach(function(e2){
+      var chave2=e2.q+"|"+e2.a,dist=futurasChaves.lastIndexOf(chave2);
+      if(!proibido(e2)&&dist>melhorDist){melhor=e2;melhorDist=dist}});
+    if(melhor)return makeQuestion(melhor,seed*7919+104729+17,posicao);
   }
   for(k=0;k<pool.length;k++){
     e=pool[((seed+k)%pool.length+pool.length)%pool.length];
@@ -866,9 +937,16 @@ function minCoins(unlocked){
   return total;
 }
 function encodeCode(unlocked,stars,coins){
+  /* piso e teto na geracao: o codigo que o jogo mostra sempre carrega,
+     mesmo se o salvamento vier parcial/forjado */
+  unlocked=isFinite(unlocked)?Math.min(51,Math.max(1,Math.floor(unlocked))):1;
+  stars=isFinite(stars)?Math.min(Math.min(150,(unlocked-1)*3),
+    Math.max(Math.min(unlocked-1,50),Math.floor(stars))):Math.min(unlocked-1,50);
+  coins=isFinite(coins)?Math.min(maxCoins(unlocked),
+    Math.max(minCoins(unlocked),Math.floor(coins))):minCoins(unlocked);
   var p=("0"+unlocked.toString(36)).slice(-2)+
-        ("0"+Math.min(stars,150,Math.max(0,(unlocked-1)*3)).toString(36)).slice(-2)+
-        ("00"+Math.min(coins,maxCoins(unlocked),46655).toString(36)).slice(-3);
+        ("0"+stars.toString(36)).slice(-2)+
+        ("00"+coins.toString(36)).slice(-3);
   p=p.toUpperCase();
   return "PP-"+p+"-"+codeChecksum(p);
 }
@@ -916,7 +994,7 @@ function validateAll(){
   var chaves={},duplicadas=0;
   BANCO.forEach(function(e){var k=e.q+"|"+e.a;if(chaves[k])duplicadas++;chaves[k]=1});
   if(duplicadas)erros.push("Banco com "+duplicadas+" pergunta(s) idêntica(s)");
-  if(BANCO.length<176)erros.push("Banco encolheu: "+BANCO.length+" itens");
+  if(BANCO.length<224)erros.push("Banco encolheu: "+BANCO.length+" itens");
   var usoTipo={};for(var u=1;u<=50;u++)phaseTypes(u).forEach(function(t){usoTipo[t]=(usoTipo[t]||0)+1});
   Object.keys(usoTipo).forEach(function(t){if(poolOf(t).length<usoTipo[t]+1)
     erros.push("Banco do tipo "+t+" menor que o uso na jornada")});
@@ -926,6 +1004,32 @@ function validateAll(){
   var rt=decodeCode(encodeCode(37,84,1700));
   if(!rt||rt.unlocked!==37||rt.stars!==84||rt.coins!==1700)erros.push("Código PP não fez a volta");
   if(decodeCode("PP-0000000-00"))erros.push("Código inválido foi aceito");
+  /* vetores dourados: mudanca no checksum quebra codigos ja guardados */
+  var g1=decodeCode("PP-0100000-X3"),g2=decodeCode("PP-1F461Y5-QS");
+  if(!g1||g1.unlocked!==1||g1.coins!==0)erros.push("Código dourado inicial quebrou");
+  if(!g2||g2.unlocked!==51||g2.stars!==150||g2.coins!==2525)erros.push("Código dourado do teto quebrou");
+  /* checksum valido mas moedas acima do teto legitimo: recusar */
+  var payloadForjado="1F461ZZ";
+  if(decodeCode("PP-"+payloadForjado+"-"+codeChecksum(payloadForjado)))
+    erros.push("Código forjado acima do teto foi aceito");
+  /* codigo gerado fora da faixa (save parcial) volta decodificavel */
+  if(!decodeCode(encodeCode(10,3,0)))erros.push("Código de save parcial não carrega");
+  /* troca com banco esgotado: nunca a recem-errada nem outra da fase */
+  var poolTeste=poolOf("pistas"),atualTeste=makeQuestion(poolTeste[0],1,0);
+  var novaTeste=equivalentQuestion("pistas",
+    poolTeste.map(function(e){return e.q+"|"+e.a}),0,atualTeste,1,
+    [poolTeste[1].q+"|"+poolTeste[1].a]);
+  var chaveNova=novaTeste.pergunta+"|"+novaTeste.opcoes[novaTeste.resposta];
+  if(chaveNova===atualTeste.pergunta+"|"+atualTeste.opcoes[atualTeste.resposta]||
+     chaveNova===poolTeste[1].q+"|"+poolTeste[1].a)
+    erros.push("Troca após erro devolveu pergunta proibida");
+  var novaFutura=equivalentQuestion("pistas",
+    poolTeste.map(function(e){return e.q+"|"+e.a}),0,atualTeste,1,
+    [poolTeste[1].q+"|"+poolTeste[1].a],
+    [poolTeste[3].q+"|"+poolTeste[3].a,poolTeste[2].q+"|"+poolTeste[2].a]);
+  if(novaFutura.pergunta+"|"+novaFutura.opcoes[novaFutura.resposta]!==
+     poolTeste[2].q+"|"+poolTeste[2].a)
+    erros.push("Reciclagem não preferiu a fase futura mais distante");
   return{fases:50,perguntas:totalQ,distribuicao:dist,repeticoesSeguidas:repetidas,
     erros:erros,ok:erros.length===0};
 }
@@ -946,17 +1050,69 @@ var game=null,timerId=null,timerToken=0,audioCtx=null,gameToken=0,viewAtual='hom
    (o progresso fica). Apagar os dados do navegador apaga o salvamento —
    por isso o código PP continua existindo. */
 var SAVE_KEY="parqueDasPalavras1",savedGame=null;
+/* Duas abas na mesma geracao (mesmo epoch): progresso so cresce.
+   Mesclar pelo maior valor impede uma aba atrasada apagar o que a
+   outra venceu, coletou ou registrou no relatorio. */
+function mesclarProgresso(st){
+  if(!st||typeof st!=="object")return false;
+  var mudou=false;
+  if(typeof st.unlocked==="number"&&isFinite(st.unlocked)&&st.unlocked>state.unlocked){
+    state.unlocked=Math.min(51,Math.floor(st.unlocked));mudou=true}
+  if(st.phaseStars&&typeof st.phaseStars==="object")
+    Object.keys(st.phaseStars).forEach(function(k){
+      var n=parseInt(k,10),v=st.phaseStars[k];
+      if(n>=1&&n<state.unlocked&&typeof v==="number"&&v>=1&&v<=3&&
+         v>(state.phaseStars[n]||0)){state.phaseStars[n]=Math.floor(v);mudou=true}});
+  if(st.coinSlots&&typeof st.coinSlots==="object")
+    Object.keys(st.coinSlots).forEach(function(k){
+      var mSlot=k.match(/^(\d{1,2})-([0-4])$/);
+      if(!mSlot||String(parseInt(mSlot[1],10))!==mSlot[1]||state.coinSlots[k])return;
+      var fnSlot=parseInt(mSlot[1],10),fqSlot=parseInt(mSlot[2],10);
+      if(fnSlot>=1&&fnSlot<=Math.min(state.unlocked,50)&&
+         fqSlot<(isBoss(fnSlot)?5:3)){state.coinSlots[k]=1;mudou=true}});
+  if(typeof st.coins==="number"&&isFinite(st.coins)&&st.coins>state.coins){
+    state.coins=Math.min(Math.floor(st.coins),maxCoins(state.unlocked)+50);mudou=true}
+  if(st.historico&&typeof st.historico==="object")
+    Object.keys(st.historico).forEach(function(k){
+      var n=parseInt(k,10),h=st.historico[k];
+      if(n<1||n>50||!h||typeof h!=="object")return;
+      var meu=state.historico[n]||(state.historico[n]={erros:0,dica:false,tentativas:0});
+      if(typeof h.erros==="number"&&h.erros>(meu.erros||0)){meu.erros=Math.min(9999,Math.floor(h.erros));mudou=true}
+      if(h.dica&&!meu.dica){meu.dica=true;mudou=true}
+      if(typeof h.tentativas==="number"&&h.tentativas>(meu.tentativas||0)){
+        meu.tentativas=Math.min(9999,Math.floor(h.tentativas));mudou=true}
+      if(!meu.avaliacao&&(h.avaliacao==="gostei"||h.avaliacao==="mais-ou-menos"||h.avaliacao==="dificil")){
+        meu.avaliacao=h.avaliacao;mudou=true}});
+  if(st.tentativas&&typeof st.tentativas==="object")
+    Object.keys(st.tentativas).forEach(function(k){
+      var n=parseInt(k,10),v=st.tentativas[k];
+      if(n>=1&&n<=50&&typeof v==="number"&&isFinite(v)&&v>(state.tentativas[n]||0)){
+        state.tentativas[n]=Math.min(9999,Math.floor(v));mudou=true}});
+  if(Array.isArray(st.vistas))st.vistas.forEach(function(x){
+    if(typeof x==="string"&&x.length<=220&&state.vistas.indexOf(x)<0){
+      state.vistas.push(x);mudou=true}});
+  if(state.vistas.length>400)state.vistas=state.vistas.slice(-400);
+  var soma=Math.min(Object.keys(state.phaseStars).reduce(function(a,k){
+    return a+state.phaseStars[k]},0),Math.min(150,(state.unlocked-1)*3));
+  if(soma!==state.stars){state.stars=soma;mudou=true}
+  return mudou;
+}
 function saveLocal(){
   try{
-    /* outra aba resetou/carregou código depois desta abrir: não ressuscita */
-    var atual=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");
+    /* outra aba resetou/carregou código depois desta abrir: não ressuscita.
+       Salvamento corrompido nao trava para sempre: sobrescreve e segue. */
+    var atual=null;
+    try{atual=JSON.parse(localStorage.getItem(SAVE_KEY)||"null")}catch(e2){atual=null}
     if(atual&&atual.state&&(atual.state.epoch||0)>(state.epoch||0)){
       if(!window.__ppRecarregando){window.__ppRecarregando=true;
         setTimeout(function(){location.reload()},50)}
       return;
     }
+    if(atual&&atual.state&&(atual.state.epoch||0)===(state.epoch||0))
+      mesclarProgresso(atual.state); /* nao apaga progresso da outra aba */
     localStorage.setItem(SAVE_KEY,JSON.stringify({v:1,t:Date.now(),
-    state:state,game:savedGame}))}
+    state:state,game:savedGame}));
+    saveFalhou=false; /* voltou a salvar: aviso antigo nao fica grudado */}
   catch(e){
     if(!saveFalhou){saveFalhou=true;
       legenda("Neste aparelho não deu para salvar sozinho — guarde seu código PP para continuar depois. 🔑")}
@@ -972,23 +1128,8 @@ window.addEventListener("storage",function(e){
       setTimeout(function(){location.reload()},50)}
     return;
   }
-  var mudou=false;
-  if(typeof st.unlocked==="number"&&st.unlocked>state.unlocked){
-    state.unlocked=Math.min(51,Math.floor(st.unlocked));mudou=true}
-  if(st.phaseStars&&typeof st.phaseStars==="object")
-    Object.keys(st.phaseStars).forEach(function(k){
-      var n=parseInt(k,10),v=st.phaseStars[k];
-      if(n>=1&&n<=50&&typeof v==="number"&&v>=1&&v<=3&&
-         v>(state.phaseStars[n]||0)){state.phaseStars[n]=Math.floor(v);mudou=true}});
-  if(st.coinSlots&&typeof st.coinSlots==="object")
-    Object.keys(st.coinSlots).forEach(function(k){
-      if(!state.coinSlots[k]){state.coinSlots[k]=1;mudou=true}});
-  if(typeof st.coins==="number"&&st.coins>state.coins){
-    state.coins=Math.min(Math.floor(st.coins),maxCoins(state.unlocked)+50);mudou=true}
-  var soma=Object.keys(state.phaseStars).reduce(function(a,k){
-    return a+state.phaseStars[k]},0);
-  if(soma!==state.stars){state.stars=soma;mudou=true}
-  if(mudou)updateHUD();
+  if((st.epoch||0)<(state.epoch||0))return; /* geracao antiga nao ressuscita */
+  if(mesclarProgresso(st))updateHUD();
 });
 function snapshotGame(){
   if(!game){savedGame=null;return}
@@ -1054,6 +1195,12 @@ function loadLocal(){
       if(n>=1&&n<state.unlocked&&typeof v==="number"&&v>=1&&v<=3)
         state.phaseStars[n]=Math.floor(v)});
   state.stars=Math.min(state.stars,state.unlocked>50?150:Math.max(0,(state.unlocked-1)*3));
+  if(state.unlocked>1&&Object.keys(state.phaseStars).length){
+    /* save parcial: fase vencida sem estrela registrada ganha o minimo,
+       senao o relatorio e o codigo PP ficam incoerentes */
+    for(var pf=1;pf<state.unlocked&&pf<=50;pf++)
+      if(!state.phaseStars[pf])state.phaseStars[pf]=1;
+  }
   var somaEstrelas=Object.keys(state.phaseStars).reduce(function(a,k){return a+state.phaseStars[k]},0);
   if(Object.keys(state.phaseStars).length)state.stars=somaEstrelas;
   else if(state.unlocked>1){
@@ -1063,7 +1210,9 @@ function loadLocal(){
     distribuirEstrelas(state.unlocked,state.stars);
     state.stars=Object.keys(state.phaseStars).reduce(function(a,k){return a+state.phaseStars[k]},0);
   }
-  state.coins=Math.min(state.coins,maxCoins(state.unlocked)+50);
+  /* piso: moedas abaixo do minimo das fases vencidas travariam o codigo */
+  state.coins=Math.max(minCoins(state.unlocked),
+    Math.min(state.coins,maxCoins(state.unlocked)+50));
   var g=d.game;
   if(!g||Date.now()-(d.t||0)>30*24*60*60*1000)return; /* expira pelo último uso */
   if(!Number.isInteger(g.numero)||g.numero<1||g.numero>50||
@@ -1079,7 +1228,8 @@ function loadLocal(){
       q.opcoes.every(function(o){return typeof o==="string"&&o.length>=1&&o.length<=200})&&
       new Set(q.opcoes).size===4&&
       Number.isInteger(q.resposta)&&q.resposta>=0&&q.resposta<=3}
-  var ok=g.numero>=1&&g.numero<=50&&Array.isArray(g.perguntas)&&
+  var ok=g.numero>=1&&g.numero<=50&&g.numero<=state.unlocked&&
+    Array.isArray(g.perguntas)&&
     g.perguntas.length===f.perguntas.length&&g.qi>=0&&
     g.qi<g.perguntas.length&&g.hearts>=0&&g.hearts<=(f.chefao?4:3)&&
     (g.hearts>=1||g.pending==="dead")&&
@@ -1210,7 +1360,7 @@ function show(view,semHistorico){
   window.scrollTo({top:0,behavior:"auto"});
   if(view==="map")renderMap();
   if(view==="prof")renderProf();
-  if(view==="code"){$("codeNow").value=currentCode();
+  if(view==="code"){loadCodeTravado=false;$("codeNow").value=currentCode();
     $("codeMsg").textContent=saveFalhou?
       "Neste aparelho não deu para salvar sozinho — guarde seu código PP para continuar depois. 🔑":"";
     $("codeMsg").className=saveFalhou?"msg err":"msg"}
@@ -1229,10 +1379,19 @@ window.addEventListener("popstate",function(e){
   show((v==="game"||v==="result")?"map":v,true);
 });
 document.addEventListener("keydown",function(e){
-  if(e.key!=="Escape")return;
-  if(viewAtual==="game")$("btnQuit").click();
-  else if(viewAtual==="code"&&$("codeIn").value){$("codeIn").value=""}
-  else if(viewAtual!=="home")show("home");
+  if(e.key==="Escape"){
+    if(viewAtual==="game")$("btnQuit").click();
+    else if(viewAtual==="code"&&$("codeIn").value){$("codeIn").value=""}
+    else if(viewAtual!=="home")show("home");
+    return;
+  }
+  /* teclado: A, B, C, D ou 1-4 respondem (mesmas travas do toque) */
+  if(viewAtual!=="game"||e.ctrlKey||e.metaKey||e.altKey)return;
+  var alvo=e.target;
+  if(alvo&&(alvo.tagName==="INPUT"||alvo.tagName==="TEXTAREA"||alvo.tagName==="SELECT"))return;
+  var idx="abcd".indexOf(String(e.key).toLowerCase());
+  if(idx<0)idx="1234".indexOf(e.key);
+  if(idx>=0){var b=document.querySelectorAll(".opt")[idx];if(b)b.click()}
 });
 function renderProf(){
   var box=$("relatorioProf");if(!box)return;
@@ -1255,7 +1414,7 @@ function renderProf(){
      " de 50</b> · Estrelas: <b>"+state.stars+"</b> · Moedas: <b>"+state.coins+
      "</b> · Erros no total: <b>"+totalErros+"</b> · Fases com dica: <b>"+totalDicas+
      "</b>. Termômetro de apoio, nunca nota.</p>"+
-     "<div class='tablewrap' tabindex='0' role='region' aria-label='Tabela do relatório: role para o lado'><table><tr><th>Fase</th><th>Área</th><th>Tentativas</th><th>Erros</th>"+
+     "<div class='tablewrap' tabindex='0' role='region' aria-label='Tabela do relatório: role para o lado'><table><caption>Relatório por fase (termômetro de apoio, nunca nota)</caption><tr><th>Fase</th><th>Área</th><th>Tentativas</th><th>Erros</th>"+
      "<th>Dica</th><th>Estrelas</th><th>Avaliação da criança</th></tr>"+
      linhas.join("")+"</table></div>"
     :"<p class='lead'>Jogue uma fase para o relatório aparecer aqui.</p>";
@@ -1339,7 +1498,7 @@ function rotuloVoz(){
   b.setAttribute("aria-pressed",falando?"true":"false");
   b.textContent=falando?"⏹️ Parar a voz":"🔊 Ouvir a pergunta";
 }
-function speak(text,aoTerminar){
+function speak(text,aoTerminar,aoFalhar){
   legenda(text);pauseTimer();
   if(!state.sound){
     if(aoTerminar)aoTerminar();
@@ -1359,12 +1518,21 @@ function speak(text,aoTerminar){
           vs.filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf("pt")===0})[0];
   if(voz){try{u.voice=voz}catch(e){}}
   falando=true;falaCallback=aoTerminar||null;falaAtual=u;rotuloVoz();
-  u.onend=u.onerror=function(){
+  u.onend=function(){
     if(falaAtual!==u)return; /* fala substituida */
     clearTimeout(falaWatchdog);falaWatchdog=null;falaAtual=null;
     falando=false;falaCallback=null;rotuloVoz();
     retomarTimerSePode();
     if(aoTerminar)aoTerminar();
+  };
+  u.onerror=function(){
+    if(falaAtual!==u)return; /* cancelada de proposito: stopVoice resolve */
+    clearTimeout(falaWatchdog);falaWatchdog=null;falaAtual=null;
+    falando=false;falaCallback=null;rotuloVoz();
+    /* voz falhou: a legenda completa esta na tela. Quem chamou decide
+       pausar p/ leitura (aoFalhar); sem isso, segue o fluxo normal. */
+    if(aoFalhar)aoFalhar();
+    else{retomarTimerSePode();if(aoTerminar)aoTerminar()}
   };
   speechSynthesis.speak(u);
   /* alguns aparelhos nunca disparam onend: sem este teto a voz fica
@@ -1377,7 +1545,7 @@ function speak(text,aoTerminar){
   },Math.min(60000,Math.max(12000,text.length*160+6000)));
   }catch(e){falando=false;falaCallback=null;falaAtual=null;
     clearTimeout(falaWatchdog);falaWatchdog=null;rotuloVoz();
-    if(aoTerminar)aoTerminar();return false}
+    if(aoFalhar)aoFalhar();else if(aoTerminar)aoTerminar();return false}
   return true;
 }
 function stopVoice(semRetomar){
@@ -1392,13 +1560,42 @@ try{if("speechSynthesis" in window&&speechSynthesis.addEventListener)
   speechSynthesis.addEventListener("voiceschanged",function(){})}catch(e){}
 /* Espera a fala terminar (com mínimo de leitura e teto de segurança). */
 function depoisDaFala(fn,minMs){
+  /* sem som (ou sem voz no aparelho) a legenda e o unico canal:
+     minimo maior p/ ler o feedback antes de a pergunta trocar */
+  if(!state.sound||!("speechSynthesis" in window))
+    minMs=Math.max(minMs,2600);
   var inicio=Date.now(),feito=false;
   function go(){
     if(feito)return;feito=true;
+    /* teto estourou com a voz ainda falando: para a voz antes de
+       avancar, p/ a fala nao vazar p/ a pergunta seguinte */
+    if(falando)stopVoice(true);
     setTimeout(fn,Math.max(0,minMs-(Date.now()-inicio)));
   }
   setTimeout(go,7000);
   return go;
+}
+
+/* Sem voz (ou voz que falhou): ler a legenda nao gasta o cronometro.
+   "leitura" = legenda da abertura/dica; toque em Ouvir mostra a pergunta.
+   "pergunta" = legenda com pergunta+alternativas; Continuar retoma. */
+function pausaLeituraLegenda(){
+  if(!game||!game.fase.relampago||!state.timerOn)return;
+  pauseTimer();game.legendaPausada="leitura";
+  $("btnVoice").textContent="💬 Ver a pergunta";
+}
+function pausaPerguntaLegenda(motivo){
+  pauseTimer();
+  if(game&&game.fase.relampago&&state.timerOn){
+    game.legendaPausada="pergunta";
+    $("btnVoice").textContent="▶️ Continuar o tempo";
+    $("sofiaSay").textContent=motivo+
+      " A legenda aqui embaixo mostra a pergunta todinha — o cronômetro pausou; toque em Continuar o tempo quando terminar de ler. 💬";
+  }else{
+    if(game)game.legendaPausada=false;rotuloVoz();
+    $("sofiaSay").textContent=motivo+
+      " A legenda aqui embaixo mostra a pergunta todinha. 💬";
+  }
 }
 
 /* ============ JOGO ============ */
@@ -1414,8 +1611,9 @@ function fraseTry(){
 }
 
 function startPhase(n){
-  if(game&&viewAtual==="game"&&game.fase.numero===n&&
-     Date.now()-(game.criadoEm||0)<800)return; /* toque duplo */
+  /* toque duplo (mesmo em aparelho lento): ja esta nesta fase, nao reinicia.
+     Rejogar de proposito passa pelo mapa/resultado, fora da tela do jogo. */
+  if(game&&viewAtual==="game"&&game.fase.numero===n&&!game.encerrada)return;
   state.tentativas[n]=(state.tentativas[n]||0)+1;
   var f=buildPhase(n,state.seed+state.tentativas[n]*101);
   if(state.vistas&&state.vistas.length){
@@ -1423,9 +1621,10 @@ function startPhase(n){
     f.perguntas=f.perguntas.map(function(q,i){
       if(state.vistas.indexOf(chaveQ(q))<0)return q;
       var outras=naFase.filter(function(_,j){return j!==i});
+      var futurasQ=chavesFuturas(n,q.tipo);
       var nova=equivalentQuestion(q.tipo,
-        state.vistas.concat(naFase).concat(chavesFuturas(n,q.tipo)),
-        state.seed+n*1000+state.tentativas[n]*37+i*101,q,q.resposta,outras);
+        state.vistas.concat(naFase).concat(futurasQ),
+        state.seed+n*1000+state.tentativas[n]*37+i*101,q,q.resposta,outras,futurasQ);
       naFase[i]=chaveQ(nova);return nova});
   }
   if(state.ultimaLetra>=0&&f.perguntas[0].resposta===state.ultimaLetra){
@@ -1449,12 +1648,15 @@ function startPhase(n){
   $("sofiaSay").textContent=fala+(saveFalhou?
     " Neste aparelho não deu para salvar sozinho — guarde seu código PP. 🔑":"");
   pauseTimer(); /* ouvir a abertura não gasta o tempo da pergunta */
-  speak(fala);
+  var falaAbertura=fala;
+  speak(fala,null,function(){
+    if(f.relampago&&state.timerOn){
+      pausaLeituraLegenda();
+      $("sofiaSay").textContent=falaAbertura+" Cronômetro pausado: toque em Ouvir para ver a pergunta na legenda. 💬";
+    }});
   if(!falando&&f.relampago&&state.timerOn){
-    /* sem som ou sem voz no aparelho: ler a legenda nao gasta o tempo */
-    game.legendaPausada="leitura";
+    pausaLeituraLegenda();
     $("sofiaSay").textContent=fala+" Cronômetro pausado: toque em Ouvir para ver a pergunta na legenda. 💬";
-    $("btnVoice").textContent="💬 Ver a pergunta";
   }else if(!falando)retomarTimerSePode();
 }
 function renderHearts(){
@@ -1509,7 +1711,7 @@ function renderQuestion(restanteMs){
   $("question").textContent=q.pergunta;
   var cores=["#c93424","#0a7a6e","#5b3df0","#b34a08"],letras=["A","B","C","D"];
   $("opts").innerHTML=q.opcoes.map(function(op,i){
-    return '<button class="opt" data-i="'+i+'"><span class="letter" style="background:'+cores[i]+'">'+
+    return '<button class="opt" data-i="'+i+'" aria-keyshortcuts="'+letras[i].toLowerCase()+'"><span class="letter" style="background:'+cores[i]+'">'+
       letras[i]+'</span><span></span></button>';
   }).join("");
   $("opts").querySelectorAll(".opt").forEach(function(b,i){
@@ -1616,6 +1818,7 @@ function answer(i,btn){
     var fala=SOFIA_OK[Math.floor(Math.random()*SOFIA_OK.length)]+
       (ganhou?" +10 moedas 🪙":"");
     $("sofiaSay").textContent=fala;
+    try{$("sofiaSay").focus({preventScroll:true})}catch(e){}
     speak(fala,depoisDaFala(function(){
       if(token!==gameToken||viewAtual!=="game")return;
       game.pending=null;game.qi++;game.timerRestanteMs=null;
@@ -1639,6 +1842,7 @@ function miss(btn,timeout){
     game.pending="dead";snapshotGame();saveLocal();
     var falaFim="Acabaram os corações desta vez. Sem problema: a trilha continua aqui. Tenta de novo?";
     $("sofiaSay").textContent=falaFim;
+    try{$("sofiaSay").focus({preventScroll:true})}catch(e){}
     speak(falaFim,depoisDaFala(function(){
       if(token!==gameToken||viewAtual!=="game")return;
       showResult(false)},1400));
@@ -1655,16 +1859,17 @@ function miss(btn,timeout){
   var posTroca=livres.length?livres[Math.abs(game.swapSeed)%livres.length]:undefined;
   var outrasChaves=game.fase.perguntas.filter(function(_,j){
     return j!==game.qi}).map(chaveQ);
+  var futurasTroca=chavesFuturas(game.fase.numero,q.tipo);
   var nova=equivalentQuestion(q.tipo,
-    game.asked.concat(state.vistas||[]).concat(
-      chavesFuturas(game.fase.numero,q.tipo)),
-    game.swapSeed,q,posTroca,outrasChaves);
+    game.asked.concat(state.vistas||[]).concat(futurasTroca),
+    game.swapSeed,q,posTroca,outrasChaves,futurasTroca);
   game.asked.push(nova.pergunta+"|"+nova.opcoes[nova.resposta]);
   game.pending="swap";game.pendingQuestion=nova;
   snapshotGame();saveLocal();
   var fala=(timeout?"O tempo acabou! ":"")+
     fraseTry();
   $("sofiaSay").textContent=fala;
+  try{$("sofiaSay").focus({preventScroll:true})}catch(e){}
   speak(fala,depoisDaFala(function(){
     if(token!==gameToken||viewAtual!=="game")return;
     game.fase.perguntas[game.qi]=game.pendingQuestion||nova;
@@ -1739,7 +1944,13 @@ document.querySelectorAll("[data-aval]").forEach(function(b){
     speak("Obrigado por contar!");
   });
 });
-$("btnPrint").addEventListener("click",function(){window.print()});
+$("btnPrint").addEventListener("click",function(){
+  document.body.classList.add("printing-report");
+  window.print();
+  setTimeout(function(){document.body.classList.remove("printing-report")},600);
+});
+window.addEventListener("afterprint",function(){
+  document.body.classList.remove("printing-report")});
 
 /* Alternativas que so se distinguem pela escrita (ortografia, pontuacao,
    revisao) sao homofonas na voz: soletrar/descrever os sinais p/ quem
@@ -1794,21 +2005,16 @@ $("btnVoice").addEventListener("click",function(){
       return "Alternativa "+letras[i]+": "+op+descricaoFalada(q,op)}).join(". ");
   if(!state.sound||!("speechSynthesis" in window)){
     legenda(texto);
-    $("sofiaSay").textContent=(!state.sound?
-      "O som está desligado no botão 🔊 Som lá em cima. ":
-      "Este aparelho não tem voz para ler. ")+
-      "A legenda aqui embaixo mostra a pergunta todinha — o cronômetro pausou; toque em Continuar o tempo quando terminar de ler. 💬";
-    pauseTimer();if(game)game.legendaPausada="pergunta";
-    this.textContent="▶️ Continuar o tempo";
+    pausaPerguntaLegenda(!state.sound?
+      "O som está desligado no botão 🔊 Som lá em cima.":
+      "Este aparelho não tem voz para ler.");
     return;
   }
   pauseTimer(); /* ouvir não gasta o tempo da pergunta */
-  if(!speak(texto)&&!falando){
-    /* voz falhou no aparelho: pausa explicita, nunca cronometro preso */
-    if(game)game.legendaPausada="pergunta";
-    this.textContent="▶️ Continuar o tempo";
-    $("sofiaSay").textContent="A voz não funcionou neste aparelho. A legenda aqui embaixo mostra a pergunta todinha — o cronômetro pausou; toque em Continuar o tempo quando terminar de ler. 💬";
-  }
+  speak(texto,null,function(){
+    pausaPerguntaLegenda("A voz não funcionou neste aparelho.")});
+  if(!falando) /* falha sincrona ja tratada pelo aoFalhar; nada a retomar */
+    pauseTimer();
 });
 $("btnHint").addEventListener("click",function(){
   if(game.hintUsed||game.locked)return;
@@ -1818,11 +2024,15 @@ $("btnHint").addEventListener("click",function(){
   $("btnHint").disabled=true;$("btnHint").textContent="💡 Dica já usada";
   var fala="Dica da Sofia: "+curQ().dica;
   $("sofiaSay").textContent="💡 "+fala;
-  pauseTimer();speak(fala);
+  pauseTimer();
+  speak(fala,null,function(){
+    if(game&&game.fase.relampago&&state.timerOn){
+      pausaLeituraLegenda();
+      $("sofiaSay").textContent="💡 "+fala+" Cronômetro pausado: toque em Ouvir para ver a pergunta na legenda. 💬";
+    }});
   if(!falando&&game.fase.relampago&&state.timerOn){
-    game.legendaPausada="leitura";
+    pausaLeituraLegenda();
     $("sofiaSay").textContent="💡 "+fala+" Cronômetro pausado: toque em Ouvir para ver a pergunta na legenda. 💬";
-    $("btnVoice").textContent="💬 Ver a pergunta";
   }else if(!falando)retomarTimerSePode();
   beep(784,.15);
   try{$("question").focus({preventScroll:true})}catch(e){}
@@ -1845,6 +2055,8 @@ $("btnPlay").addEventListener("click",function(){
   startPhase(Math.min(state.unlocked,50));
 });
 $("btnMap").addEventListener("click",function(){show("map")});
+$("btnHomeVoice").addEventListener("click",function(){
+  speak($("homeSpeech").textContent)});
 function goCode(){show("code")}
 $("btnContinue").addEventListener("click",goCode);
 $("btnCodeTop").addEventListener("click",goCode);
@@ -1875,7 +2087,14 @@ $("btnTimer").addEventListener("click",function(){
   if(!state.timerOn){
     if(game&&viewAtual==="game")pauseTimer();else stopTimer();
     $("timerBar").style.display="none";
-  }else retomarTimerSePode();
+    if(game&&game.legendaPausada)rotuloVoz();
+  }else{
+    if(game&&viewAtual==="game"&&game.legendaPausada==="pergunta")
+      $("btnVoice").textContent="▶️ Continuar o tempo";
+    else if(game&&viewAtual==="game"&&game.legendaPausada==="leitura")
+      $("btnVoice").textContent="💬 Ver a pergunta";
+    retomarTimerSePode();
+  }
 });
 $("btnHearts").addEventListener("click",function(){
   state.heartsOn=!state.heartsOn;saveLocal();
@@ -1909,7 +2128,9 @@ function copyCode(inputId,msgId){
 }
 $("btnCopy").addEventListener("click",function(){copyCode("codeOut","copyMsg")});
 $("btnCopy2").addEventListener("click",function(){copyCode("codeNow","codeMsg")});
+var loadCodeTravado=false;
 $("btnLoadCode").addEventListener("click",function(){
+  if(loadCodeTravado)return; /* toque duplo no Continuar */
   var data=decodeCode($("codeIn").value),m=$("codeMsg");
   if(!data){
     m.textContent="Esse código não confere. Confira as letras e tente de novo — ele começa com PP-.";
@@ -1920,6 +2141,7 @@ $("btnLoadCode").addEventListener("click",function(){
     m.textContent="Tudo bem, nada foi trocado. Seu progresso continua como estava.";
     m.className="msg ok";return;
   }
+  loadCodeTravado=true;
   gameToken++;stopTimer();stopVoice();
   state.unlocked=data.unlocked;state.stars=data.stars;state.coins=data.coins;
   state.phaseStars={};state.coinSlots={};/* historico/tentativas preservados: recarregar código não apaga relatório */
@@ -1929,7 +2151,7 @@ $("btnLoadCode").addEventListener("click",function(){
   for(var n=1;n<data.unlocked&&n<=50;n++)
     for(var qi=0;qi<(isBoss(n)?5:3);qi++)state.coinSlots[n+"-"+qi]=1;
   savedGame=null;game=null;state.vistas=[];state.ultimaLetra=-1;
-  state.epoch=Date.now();saveLocal();
+  state.epoch=Math.max(Date.now(),(state.epoch||0)+1);saveLocal();
   $("codeNow").value=currentCode();
   m.textContent="Pronto! Progresso recuperado: fase "+Math.min(state.unlocked,50)+
     ", "+state.stars+" estrelas e "+state.coins+" moedas. Bom jogo!";
@@ -1952,7 +2174,7 @@ $("btnReset").addEventListener("click",function(){
   gameToken++;stopTimer();stopVoice();
   state={unlocked:1,stars:0,coins:0,phaseStars:{},sound:state.sound,
     timerOn:state.timerOn,calm:state.calm,heartsOn:state.heartsOn,
-    seed:Math.floor(Math.random()*100000),coinSlots:{},historico:{},tentativas:{},vistas:[],ultimaLetra:-1,epoch:Date.now()};
+    seed:Math.floor(Math.random()*100000),coinSlots:{},historico:{},tentativas:{},vistas:[],ultimaLetra:-1,epoch:Math.max(Date.now(),(state.epoch||0)+1)};
   game=null;savedGame=null;saveLocal(); /* preferências preservadas também no aparelho */
   $("codeNow").value=currentCode();$("codeIn").value="";
   var m=$("codeMsg");
@@ -1969,6 +2191,13 @@ function downloadSelf(){
   var leg=clone.querySelector("#legenda");
   if(leg){leg.textContent="";leg.classList.remove("on")}
   clone.querySelector("body").classList.remove("calm");
+  clone.querySelector("body").classList.remove("printing-report");
+  [["hudStars","0"],["hudCoins","0"],["hudPhase","Fase 1 de 50"],
+   ["homeSpeech","Oi! Eu sou a Sofia. Vamos brincar com as palavras?"]
+  ].forEach(function(cfg){var el=clone.querySelector("#"+cfg[0]);
+    if(el)el.textContent=cfg[1]});
+  ["areasStrip","letters"].forEach(function(cid){
+    var el=clone.querySelector("#"+cid);if(el)el.innerHTML=""});
   [["btnSound","🔊 Som","true"],["btnTimer","⏱️ Tempo","true"],
    ["btnHearts","❤️ Corações","true"],["btnCalm","🌿 Calmo","false"],
    ["btnVoice","🔊 Ouvir a pergunta","false"]].forEach(function(cfg){
@@ -2034,12 +2263,23 @@ if(game){
     if(game.hintUsed&&!eraAdvance&&
        (!game.hintFor||game.hintFor===chaveQ(curQ())))
       volta+=" Dica da Sofia: "+curQ().dica;
-    $("sofiaSay").textContent=volta;legenda(volta);
+    $("sofiaSay").textContent=volta;
     if(game.fase.relampago&&state.timerOn){
       /* ler a legenda de volta nao gasta o tempo da pergunta */
       pauseTimer();game.legendaPausada="pergunta";
       $("btnVoice").textContent="▶️ Continuar o tempo";
     }
+    /* retorno falado de verdade (legenda igual), respeitando o mudo;
+       ao terminar, o botao volta a ser Continuar o tempo no relampago */
+    speak(volta,function(){
+      if(game&&game.legendaPausada==="pergunta")
+        $("btnVoice").textContent="▶️ Continuar o tempo";
+    },function(){
+      if(game&&game.legendaPausada==="pergunta")
+        $("btnVoice").textContent="▶️ Continuar o tempo";
+    });
+    if(game&&game.legendaPausada==="pergunta")
+      $("btnVoice").textContent="▶️ Continuar o tempo";
   }
 }
 }
