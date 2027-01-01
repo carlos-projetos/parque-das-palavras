@@ -2803,5 +2803,150 @@ if(play){var b=document.createElement('button');b.className='missao-btn';b.id='b
 })();
 </script>
 
+
+<!-- Calma e acesso: acessibilidade real, sem prometer Libras. Autor: Carlos Eduardo Azevedo Rodrigues. -->
+<style id="g8css">
+:focus-visible{outline:4px solid #005fcc!important;outline-offset:3px!important}
+button{min-height:44px}
+body.g8-calm *,body.g8-calm *::before,body.g8-calm *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+body.g8-calm{filter:saturate(.75)}
+body.g8-contrast{background:#000!important;color:#fff!important}
+body.g8-contrast :is(div,section,article,main,header,footer,nav,p,span,li,h1,h2,h3,h4,label,small){background-color:transparent!important;color:#fff!important;text-shadow:none!important}
+body.g8-contrast :is(button,a,input,select,textarea){background:#000!important;color:#ffff00!important;border:3px solid #ffff00!important;text-shadow:none!important}
+body.g8-contrast button:disabled{color:#bbb!important;border-color:#bbb!important}
+#g8btn{position:fixed;left:10px;bottom:10px;z-index:9998;background:#123c2b;color:#fff;border:3px solid #fff;border-radius:999px;padding:10px 16px;font:800 16px system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);cursor:pointer}
+#g8panel{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:14px}
+#g8panel.open{display:flex}
+#g8card{background:#fff;color:#14213d;max-width:640px;width:100%;border-radius:20px;padding:20px;font:400 17px/1.55 system-ui,sans-serif;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+#g8card h2{margin:0 0 6px;font-size:26px}
+#g8card h3{margin:18px 0 6px;font-size:19px}
+#g8card .g8grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+@media(max-width:520px){#g8card .g8grid{grid-template-columns:1fr}}
+#g8card button{background:#eef4ff;color:#14213d;border:3px solid #33507e;border-radius:14px;padding:12px;font:800 16px system-ui,sans-serif;cursor:pointer;text-align:left}
+#g8card button[aria-pressed="true"]{background:#123c2b;color:#fff;border-color:#123c2b}
+#g8card .g8note{background:#fff7d6;border:2px solid #a67c00;border-radius:14px;padding:12px}
+#g8card .g8review{background:#eef7ee;border:2px solid #2e7d32;border-radius:14px;padding:12px;white-space:pre-wrap}
+#g8pause{position:fixed;inset:0;z-index:10000;background:#10231b;color:#fff;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;font:400 20px/1.6 system-ui,sans-serif}
+#g8pause.open{display:flex}
+#g8pause .g8breath{width:120px;height:120px;border-radius:50%;background:#7fd1a8;margin:18px auto}
+#g8pause button{background:#fff;color:#10231b;border:0;border-radius:999px;padding:14px 26px;font:800 18px system-ui,sans-serif;cursor:pointer}
+#g8cap{position:fixed;left:50%;transform:translateX(-50%);bottom:64px;z-index:9997;max-width:min(92vw,680px);background:rgba(0,0,0,.88);color:#fff;border-radius:12px;padding:10px 16px;font:700 18px/1.4 system-ui,sans-serif;text-align:center;display:none;pointer-events:none}
+#g8cap.on{display:block}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+<button id="g8btn" type="button" aria-haspopup="dialog">♿ Calma e acesso</button>
+<div id="g8cap" role="status" aria-live="polite"></div>
+<div id="g8panel" role="dialog" aria-modal="true" aria-labelledby="g8title">
+ <div id="g8card">
+  <h2 id="g8title">Calma e acesso</h2>
+  <p>Parque das Palavras — português · idealização e autoria de <b>Carlos Eduardo Azevedo Rodrigues</b>. Grátis, sem cadastro.</p>
+  <div class="g8grid">
+   <button type="button" id="g8font">🔎 Letra maior: <span id="g8fontState"></span></button>
+   <button type="button" id="g8contrast" aria-pressed="false">◐ Alto contraste</button>
+   <button type="button" id="g8calm" aria-pressed="false">🌿 Calmo: menos movimento e cor</button>
+   <button type="button" id="g8caps" aria-pressed="false">💬 Legenda grande das falas</button>
+   <button type="button" id="g8tempo">⏱ Tempo e ❤️ corações: ligar/desligar no topo</button>
+   <button type="button" id="g8pauseBtn">⏸ Pausa sensorial (respirar)</button>
+   <button type="button" id="g8reviewBtn">↩ Rever a última explicação</button>
+  </div>
+  <div class="g8review" id="g8review" hidden></div>
+  <h3>Teclado</h3>
+  <p><b>Tab</b> anda pelos botões, <b>Enter</b> ou <b>Espaço</b> escolhe. Nas perguntas, <b>1, 2, 3, 4</b> (ou <b>A, B, C, D</b>) escolhem a alternativa. <b>Esc</b> fecha esta janela e a pausa.</p>
+  <h3>Libras, sem promessa falsa</h3>
+  <p class="g8note">O avatar de Libras parado <b>não é tradução</b> e não conta como acessibilidade em Libras. A janela de Libras só entra com <b>intérprete humano</b> validando as instruções — isso está <b>pendente</b>. Enquanto isso, valem legenda, letra maior, contraste, teclado, pausa e som opcional.</p>
+  <h3>Objetivo e o que observar</h3>
+  <p>Objetivo: vocabulário, ortografia, concordância e compreensão de leitura, com itens etiquetados por ano e habilidade da BNCC. No Modo Escola, o diagnóstico inicial é triagem para o professor escolher o caminho (sem rótulo para a criança), não é nota nem prova.</p>
+  <p>O que observar e registrar: erro repetido na mesma competência, uso da dica, tempo de leitura e a caixinha de avaliação. O relatório do professor resume por competência para planejar reforço, nivelamento ou avanço. Tempo e corações têm botão próprio no topo do jogo e podem ser desligados; errar troca a pergunta por outra equivalente.</p>
+  <p><b>Limite honesto:</b> este jogo ainda não tem prova de eficácia nem validação externa assinada. A validação com crianças, professor e intérprete de Libras está pendente; o relatório e a caixinha de avaliação servem para registrar a observação, não para declarar resultado.</p>
+  <h3>Privacidade</h3>
+  <p>Sem cadastro e sem envio de dados: o progresso e estas preferências ficam <b>só neste aparelho</b> (armazenamento do navegador). Não digite nome completo da criança no código nem no relatório. Ponto de parada: guarde o código do jogo e termine por hoje sem perder o caminho.</p>
+  <div class="g8grid">
+   <button type="button" id="g8wipe">🗑 Apagar os dados deste jogo neste aparelho</button>
+   <button type="button" id="g8close">Fechar e voltar ao jogo</button>
+  </div>
+ </div>
+</div>
+<div id="g8pause" role="dialog" aria-modal="true" aria-label="Pausa sensorial">
+ <div><div class="g8breath" aria-hidden="true"></div>
+ <p><b>Pausa.</b> Respire com calma.<br>O jogo espera você — sem perder nada.</p>
+ <button type="button" id="g8resume">Voltar quando eu quiser</button></div>
+</div>
+<script>
+(function(){
+"use strict";
+var SLUG="parque",KEY="g8-"+SLUG,prefs={font:0,contrast:false,calm:false,caps:false};
+try{var saved=JSON.parse(localStorage.getItem(KEY)||"{}");for(var k in prefs)if(k in saved)prefs[k]=saved[k]}catch(e){}
+var $=function(id){return document.getElementById(id)};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(prefs))}catch(e){}}
+function apply(){
+ document.documentElement.style.fontSize=["100%","112.5%","125%"][prefs.font];
+ document.body.classList.toggle("g8-contrast",!!prefs.contrast);
+ document.body.classList.toggle("g8-calm",!!prefs.calm);
+ $("g8fontState").textContent=["normal","grande","bem grande"][prefs.font];
+ $("g8contrast").setAttribute("aria-pressed",String(!!prefs.contrast));
+ $("g8calm").setAttribute("aria-pressed",String(!!prefs.calm));
+ $("g8caps").setAttribute("aria-pressed",String(!!prefs.caps));
+ $("g8cap").classList.toggle("on",!!prefs.caps&&!!$("g8cap").textContent);
+ save();
+}
+var lastFocus=null;
+function openPanel(){lastFocus=document.activeElement;$("g8panel").classList.add("open");$("g8close").focus()}
+function closePanel(){$("g8panel").classList.remove("open");if(lastFocus&&lastFocus.focus)lastFocus.focus()}
+$("g8btn").addEventListener("click",openPanel);
+$("g8close").addEventListener("click",closePanel);
+$("g8panel").addEventListener("click",function(ev){if(ev.target===this)closePanel()});
+$("g8font").addEventListener("click",function(){prefs.font=(prefs.font+1)%3;apply()});
+$("g8contrast").addEventListener("click",function(){prefs.contrast=!prefs.contrast;apply()});
+$("g8calm").addEventListener("click",function(){prefs.calm=!prefs.calm;apply()});
+$("g8caps").addEventListener("click",function(){prefs.caps=!prefs.caps;apply()});
+/* pausa sensorial: tenta pausar o relógio do próprio jogo */
+var pausedByUs=null;
+function visibleBtn(re){var bs=document.querySelectorAll("button");for(var i=0;i<bs.length;i++){var b=bs[i];if(b.offsetParent!==null&&!b.disabled&&re.test(b.textContent))return b}return null}
+function openPause(){closePanel();var b=visibleBtn(/pausar/i);if(b){b.click();pausedByUs=true}$("g8pause").classList.add("open");$("g8resume").focus()}
+function closePause(){$("g8pause").classList.remove("open");if(pausedByUs){var b=visibleBtn(/continuar|retomar/i);if(b)b.click();pausedByUs=null}$("g8btn").focus()}
+$("g8pauseBtn").addEventListener("click",openPause);
+$("g8resume").addEventListener("click",closePause);
+/* rever explicação: guarda a última devolutiva do erro, só neste aparelho */
+$("g8reviewBtn").addEventListener("click",function(){
+ var box=$("g8review"),txt="";
+ try{txt=localStorage.getItem(KEY+"-revisao")||""}catch(e){}
+ box.hidden=false;
+ box.textContent=txt?("Última explicação do jogo:\n"+txt+"\n\nRevisão: explique com suas palavras para um colega ou para o professor. Errar de novo não tira nada de você."):"Ainda não há explicação guardada. Quando errar, a explicação do jogo fica guardada aqui para rever com calma.";
+});
+var capTimer=null;
+function noteText(t){
+ t=(t||"").replace(/\s+/g," ").trim();if(t.length<4||t.length>320)return;
+ if(/quase|errar|errado|tempo acabou|ainda não|boa tentativa|respira/i.test(t)){try{localStorage.setItem(KEY+"-revisao",t)}catch(e){}}
+ if(prefs.caps){var cap=$("g8cap");cap.textContent=t;cap.classList.add("on");clearTimeout(capTimer);capTimer=setTimeout(function(){cap.classList.remove("on")},7000)}
+}
+try{
+ var mo=new MutationObserver(function(muts){
+  for(var i=0;i<muts.length;i++){var n=muts[i].target;var el=n.nodeType===1?n:n.parentElement;if(!el||el.closest("#g8panel,#g8pause,#g8cap"))continue;
+   var hit=el.closest&&el.closest(".bubble,.legenda,.feedback,[aria-live]");
+   if(hit)noteText(hit.textContent)}
+ });
+ mo.observe(document.body,{subtree:true,childList:true,characterData:true});
+}catch(e){}
+/* teclado nas alternativas */
+document.addEventListener("keydown",function(ev){
+ if(ev.key==="Escape"){if($("g8pause").classList.contains("open"))closePause();else if($("g8panel").classList.contains("open"))closePanel();return}
+ if($("g8panel").classList.contains("open")||$("g8pause").classList.contains("open"))return;
+ var tag=(ev.target&&ev.target.tagName)||"";if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
+ var idx="1234".indexOf(ev.key);if(idx<0)idx="abcd".indexOf(ev.key.toLowerCase());if(idx<0)return;
+ var opts=[].filter.call(document.querySelectorAll("button.opt,button.missao-opt"),function(b){return b.offsetParent!==null&&!b.disabled});
+ if(opts[idx]){ev.preventDefault();opts[idx].click()}
+});
+/* apagar só os dados deste jogo */
+var wipeArmed=false;
+$("g8wipe").addEventListener("click",function(){
+ if(!wipeArmed){wipeArmed=true;this.textContent="⚠ Toque de novo para apagar de verdade (progresso e preferências deste jogo)";return}
+ try{var keys=[];for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);if(kk&&/parque/i.test(kk))keys.push(kk)}keys.forEach(function(kk){localStorage.removeItem(kk)})}catch(e){}
+ this.textContent="✔ Dados deste jogo apagados neste aparelho. Recarregue a página para começar do zero.";
+});
+$("g8tempo").addEventListener("click",function(){closePanel();var b=document.querySelector("button");window.scrollTo(0,0);var bs=document.querySelectorAll("button");for(var i=0;i<bs.length;i++){if(/Tempo|Corações/.test(bs[i].textContent)&&bs[i].offsetParent!==null){bs[i].focus();break}}});
+apply();
+})();
+</script>
+
 </body>
 </html>
