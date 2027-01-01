@@ -1,5 +1,9 @@
 # Parque das Palavras
 
+> **Autor:** Carlos Eduardo Azevedo Rodrigues — Nova Andradina–MS. **O que é:** jogo educativo de língua portuguesa Parque das Palavras, com banco de 624 itens etiquetados (400 novos + 224 clássicos).
+> **Acesso:** https://carlos-projetos.github.io/parque-das-palavras/parque-das-palavras.html
+
+
 Jogo web público de alfabetização infantil **Parque das Palavras**, mantido por Carlos Projetos (`carlos-projetos`).
 
 ## Código
